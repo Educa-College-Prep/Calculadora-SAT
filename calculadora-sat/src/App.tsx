@@ -4,10 +4,8 @@ import { NOMBRES_ESTADOS } from './utils/estados';
 import { crearIndiceBusqueda, buscarUniversidades } from './utils/busqueda';
 
 import { Buscador } from './components/Buscador';
-import { Filtros, PuntajeSAT, AYUDA_PUNTAJE } from './components/Filtros';
 import { InfoTooltip } from './components/InfoTooltip';
 import { tipoControl } from './utils/tipoControl';
-import { useValorEstable } from './utils/useValorEstable';
 import { useMedia } from './utils/useMedia';
 import { calcularCostoVida } from './utils/costos';
 import { leerFiltrosDeURL, escribirFiltrosEnURL, PRECIO_MAXIMO_SLIDER } from './utils/filtrosURL';
@@ -15,11 +13,10 @@ import type { FiltrosURL } from './utils/filtrosURL';
 import { posicionUSNews } from './data/rankingUSNews';
 import { useMiLista, claveUniversidad, publicarCantidadMiLista } from './utils/useMiLista';
 import type { TipoControl } from './utils/tipoControl';
-import { MapaGeo } from './components/MapaGeo';
-import { TopUniversidades } from './components/TopUniversidades';
-import { elegirTop, elegirListaEquilibrada } from './utils/topUniversidades';
+import { MapaInteractivo } from './components/MapaInteractivo';
+import { PanelConocerte } from './components/PanelConocerte';
+import { elegirTop } from './utils/topUniversidades';
 import { ListaUniversidades } from './components/ListaUniversidades';
-import { ResumenEstado } from './components/ResumenEstado';
 import { DetalleUniversidad } from './components/DetalleUniversidad';
 import { ComparadorUniversidades } from './components/ComparadorUniversidades';
 import type { AvisoLista } from './components/ComparadorUniversidades';
@@ -37,7 +34,6 @@ const POLITICA_SAT: Record<string, string> = {
   'no-considera': 'Ni requerido ni recomendado',
 };
 
-type TooltipCell = { role: 'tooltip'; p: { html: true } };
 
 /** Convierte "123" → 123; "PS" (Privacy Suppressed), vacío o texto raro → null. */
 function aNumero(valor: unknown): number | null {
@@ -214,7 +210,7 @@ export default function App() {
    * filtro activo distingue tres casos: cumple (se queda), no cumple (se descarta)
    * y no se puede saber (se queda, pero marcada y ordenada al final).
    */
-  const { universidadesFiltradas, universidadesSinUbicacion, faltantesPorId, conteoNiveles, sinCalcular, muyPorEncima, viendoMuyPorEncima, conteoPolitica } = useMemo(() => {
+  const { universidadesFiltradas, universidadesSinUbicacion, faltantesPorId, conteoNiveles, sinCalcular, muyPorEncima, viendoMuyPorEncima } = useMemo(() => {
     const { estado, ciudad, tipos, precio, politica, sat } = filtros;
     // Un filtro solo "empuja al final" cuando el usuario realmente lo activó.
     const filtroSATActivo = sat > 0;
@@ -415,57 +411,8 @@ export default function App() {
     });
   }, [universidadesFiltradas, faltantesPorId, ordenarPor, ordenDireccion, resultadoBusqueda, filtros.sat]);
 
-  // "Top universidades": ranking U.S. News y, si no alcanza, SAT promedio más alto.
-  // 8 en todo el país; 5 con un estado elegido, porque arriba va también su resumen.
-  const topUniversidades = useMemo(
-    () => elegirTop(universidadesFiltradas, filtros.estado !== 'todos' ? 5 : 8),
-    [universidadesFiltradas, filtros.estado]
-  );
-  // Con puntaje: "Sugerencias para ti" (alta, media y baja). Viendo las muy exigentes, ninguna tiene
-  // nivel: va la lista numerada de siempre.
-  const listaEquilibrada = useMemo(
-    () => (filtros.sat > 0 && !viendoMuyPorEncima ? elegirListaEquilibrada(universidadesFiltradas, filtros.sat) : null),
-    [universidadesFiltradas, filtros.sat, viendoMuyPorEncima]
-  );
-
-  // --- PREPARACIÓN DE DATOS DEL MAPA GEO ---
-  const datosMapaGeoEstados = useMemo(() => {
-    const filas: (string | number | TooltipCell)[][] = [
-      ["Estado", "Universidades", { role: 'tooltip', p: { html: true } }]
-    ];
-
-    const conteoPorEstado: Record<string, number> = {};
-
-    universidadesSinUbicacion.forEach(uni => {
-      if (uni.STABBR) conteoPorEstado[uni.STABBR] = (conteoPorEstado[uni.STABBR] || 0) + 1;
-    });
-
-    Object.keys(conteoPorEstado).sort().forEach(estado => {
-      const nombreEstado = NOMBRES_ESTADOS[estado] ?? estado;
-      const tooltip = `<div style="padding:8px 10px; line-height:1.35; color:#1b2a57; font-family:Lexend, sans-serif;">
-      <strong style="font-size:15px;">${nombreEstado}</strong><br />
-      <span style="font-size:13px; color:#5d6467;">${conteoPorEstado[estado]} universidades · clic para ver condados</span>
-    </div>`;
-
-      // Con un estado elegido, el valor solo marca "elegido (1) / resto (0)" para
-      // pintar ese estado y dejar los demás en gris. El tooltip conserva el conteo real.
-      const valor = filtros.estado === 'todos'
-        ? conteoPorEstado[estado]
-        : estado === filtros.estado ? 1 : 0;
-
-      filas.push([`US-${estado}`, valor, tooltip]);
-    });
-
-    return filas;
-  }, [universidadesSinUbicacion, filtros.estado]);
-
-  // El mapa de Google y el de condados son lo más caro de redibujar y no se pueden
-  // interrumpir: mientras un filtro cambia seguido, esperan a que se quede quieto.
-  const mapa = useValorEstable(
-    useMemo(() => ({ datos: datosMapaGeoEstados, universidades: universidadesFiltradas, estado: filtros.estado }),
-      [datosMapaGeoEstados, universidadesFiltradas, filtros.estado]),
-    250,
-  );
+  // Las mejores de tus resultados, numeradas en el mapa: ranking U.S. News y, si no alcanza, SAT promedio.
+  const topUniversidades = useMemo(() => elegirTop(universidadesFiltradas, 20), [universidadesFiltradas]);
 
   // Callbacks estables: sin esto, los mapas y el gráfico se redibujan en cada tecla.
   // Clic en el estado que ya está elegido = volver a ver todo el país.
@@ -478,46 +425,13 @@ export default function App() {
     setCiudadSeleccionada(ciudad);
   }, []);
 
-  // CELULAR (una sola columna, hasta 960px): el mapa no va en la página, porque empujaba los
-  // resultados una pantalla más abajo y un toque equivocado abría los condados. Se abre en una
-  // capa encima de todo; al elegir un lugar se cierra y lleva a los resultados.
   const angosto = useMedia('(max-width: 960px)');
-  const [mapaAbierto, setMapaAbierto] = useState(false);
   const resultadoRef = useRef<HTMLDivElement>(null);
-  const irAResultados = useCallback(() => {
-    requestAnimationFrame(() => resultadoRef.current?.scrollIntoView({ block: 'start' }));
-  }, []);
-  const elegirEnCapa = useCallback((elegir: () => void) => {
-    elegir();
-    setMapaAbierto(false);
-    irAResultados();
-  }, [irAResultados]);
-  useEffect(() => {
-    if (!mapaAbierto) return;
-    // Mientras la capa está abierta, la página de atrás no se mueve y Escape la cierra.
-    const cerrarConEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') setMapaAbierto(false); };
-    document.documentElement.style.overflow = 'hidden';
-    window.addEventListener('keydown', cerrarConEscape);
-    return () => {
-      document.documentElement.style.overflow = '';
-      window.removeEventListener('keydown', cerrarConEscape);
-    };
-  }, [mapaAbierto]);
-  // Para la lista de la capa: cada estado con cuántas universidades tiene (con tus filtros).
-  const estadosPorCantidad = useMemo(() => {
-    const conteo = new Map<string, number>();
-    for (const u of universidadesSinUbicacion) if (u.STABBR) conteo.set(u.STABBR, (conteo.get(u.STABBR) ?? 0) + 1);
-    return [...conteo].sort((a, b) => b[1] - a[1]);
-  }, [universidadesSinUbicacion]);
-  // Al pasar a pantalla ancha, el mapa vuelve a la página.
-  if (!angosto && mapaAbierto) setMapaAbierto(false);
-
   // Botón fijo "Ver N universidades": en celular, mientras la lista todavía está más abajo
   // (llenando el puntaje o los filtros), lleva a ella y dice cuántas hay. Se esconde cuando ya
   // se ve el contador de resultados, que dice lo mismo (y si no, lo taparía).
   const listaRef = useRef<HTMLDivElement>(null);
-  const bandaMapaRef = useRef<HTMLElement>(null);
-  const bandaResultadosRef = useRef<HTMLElement>(null);
+  const bandaExplorarRef = useRef<HTMLElement>(null);
   const [listaAbajo, setListaAbajo] = useState(true);
   const [contadorALaVista, setContadorALaVista] = useState(false);
   useEffect(() => {
@@ -762,7 +676,7 @@ export default function App() {
       setNivelesSAT([...nivelesSAT, nivel]);
       if (!conSalto) return;
       requestAnimationFrame(() => {
-        (bandaMapaRef.current ?? listaRef.current)?.scrollIntoView({ block: 'start' });
+        bandaExplorarRef.current?.scrollIntoView({ block: 'start' });
       });
     };
 
@@ -784,22 +698,19 @@ export default function App() {
       conteoNiveles && nivelesSAT.length > 0 && nivelesSAT.length < 3
         ? `mostrando ${universidadesFiltradas.length.toLocaleString()} en los resultados` : null,
       // Con puntaje, el lugar ya va en la frase de arriba.
-      conteoNiveles ? null : filtrosActivos.length > 0
-        ? `Por ahora, ${universidadesFiltradas.length.toLocaleString()} de ${universidades.length.toLocaleString()} universidades${enLugar}`
-        : `${universidades.length.toLocaleString()} universidades con datos oficiales de EE. UU.`,
+      conteoNiveles ? null : 'Datos oficiales del gobierno de EE. UU.',
     ].filter(Boolean).join(' · ');
 
     return (
       <>
-        {/* PORTADA EN TRES BANDAS a todo el ancho, como la ficha: (1) la pregunta, con tu puntaje
-            SAT y la respuesta; (2) dónde están, con el mapa grande y las sugerencias; (3) los resultados,
-            con el resto de los filtros al lado. */}
-        <div className="portada portada-3">
-          <section className="banda banda-blanco portada-pregunta" aria-label="Tu puntaje SAT">
+        {/* PORTADA EN DOS BANDAS: (1) cuéntanos de ti, donde el SAT es un dato más y opcional; (2) explorar,
+            con el mapa fijo a un lado y las universidades al otro, para revisarlas sin perderlo de vista. */}
+        <div className="portada portada-conociendote">
+          <section className="banda banda-blanco portada-pregunta" aria-label="Cuéntanos de ti">
             <div className="in">
               <header className="cabecera">
                 <div>
-                  <h1>¿A qué universidades de EE. UU. te alcanza tu SAT?</h1>
+                  <h1>Encuentra las universidades de EE. UU. que encajan contigo</h1>
                   <button type="button" className="boton boton-mi-lista" onClick={abrirMiLista}>
                     <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8L12 3.2z" /></svg>
                     Mi lista y comparar
@@ -813,14 +724,20 @@ export default function App() {
                   onSeleccionar={seleccionarUniversidad}
                 />
               </header>
-              <div className="pregunta-cuerpo">
-                <fieldset className="pregunta-puntaje" onKeyDown={e => { tabDesdePuntaje.current = e.key === 'Tab' && !e.shiftKey; }}>
-                  <legend className="hoja-titulo">Tu puntaje SAT<InfoTooltip texto={AYUDA_PUNTAJE} /></legend>
-                  <PuntajeSAT puntajeMath={puntajeMath} setPuntajeMath={setPuntajeMath}
-                    puntajeLectura={puntajeLectura} setPuntajeLectura={setPuntajeLectura}
-                    puntajeSoloTotal={puntajeSoloTotal} setPuntajeSoloTotal={setPuntajeSoloTotal}
-                    puntajeTotal={puntajeTotal} />
-                </fieldset>
+              <div onKeyDown={e => { tabDesdePuntaje.current = e.key === 'Tab' && !e.shiftKey; }}>
+                <PanelConocerte
+                  estado={estadoSeleccionado} setEstado={setEstadoSeleccionado}
+                  ciudad={ciudadSeleccionada} setCiudad={setCiudadSeleccionada}
+                  estados={estadosUnicos} ciudades={ciudadesUnicas} nombresEstados={NOMBRES_ESTADOS}
+                  precioMaximo={precioMaximo} setPrecioMaximo={setPrecioMaximo} precioTope={PRECIO_MAXIMO_SLIDER}
+                  tipos={tiposUniversidad} setTipos={setTiposUniversidad}
+                  exigirSAT={exigirSAT} setExigirSAT={setExigirSAT}
+                  puntajeTotal={puntajeTotal} setSoloTotal={setPuntajeSoloTotal}
+                  onEscribirTotal={() => { setPuntajeMath(0); setPuntajeLectura(0); }}
+                  filtrosActivos={filtrosActivos} onLimpiar={limpiarFiltros}
+                />
+              </div>
+              <div className="portada-resumen">
                 <div className="resultado" aria-live="polite" ref={resultadoRef}>
                   {conteoNiveles ? (
                     // Con puntaje, la respuesta al título: cuántas universidades hay de cada probabilidad.
@@ -883,21 +800,10 @@ export default function App() {
                       )}
                     </>
                   ) : (
-                    // Sin puntaje, lo primero es decir qué hacer. Quien todavía no rinde el SAT también
-                    // tiene un camino: explorar, y la única acción amarilla de la pantalla (Un Solo Sol).
-                    <span className="invitacion">
-                      <span className="invitacion-titulo">Escribe tu puntaje y te decimos a cuáles te alcanza</span>
-                      <span className="invitacion-texto">
-                        ¿Aún no rindes el SAT? Ríndelo para medirte, o{' '}
-                        <button type="button" className="boton-limpiar boton-limpiar-enlace"
-                          onClick={() => bandaResultadosRef.current?.scrollIntoView({ block: 'start' })}>
-                          explora por costo o estado
-                        </button>.
-                      </span>
-                      <a className="boton-sol invitacion-accion" href={CONTACTO} target="_blank" rel="noopener noreferrer">
-                        Prepárate para el SAT con Educa
-                        <span className="visualmente-oculto"> (se abre en otra pestaña)</span>
-                      </a>
+                    // Sin puntaje también hay respuesta: el SAT no es la única forma de buscar.
+                    <span className="resultado-texto">
+                      <strong className="numero">{universidadesFiltradas.length.toLocaleString()}</strong> {universidadesFiltradas.length === 1 ? 'universidad encaja' : 'universidades encajan'} contigo{enLugar}.
+                      {' '}<a className="resultado-enlace" href={CONTACTO} target="_blank" rel="noopener noreferrer">¿Aún no rindes el SAT? Prepárate con Educa<span className="visualmente-oculto"> (se abre en otra pestaña)</span></a>
                     </span>
                   )}
                   <span className="resultado-nota">
@@ -918,64 +824,19 @@ export default function App() {
             </div>
           </section>
 
-          {universidadesFiltradas.length > 0 && (
-            <section ref={bandaMapaRef} className="banda banda-gris" aria-label="Universidades por estado">
-              <div className="in">
-                <section className="tablero">
-                  {!angosto && (
-                    <MapaGeo
-                      alto="380px"
-                      datosMapaGeoEstados={mapa.datos}
-                      universidadesFiltradas={mapa.universidades}
-                      estadoSeleccionado={mapa.estado}
-                      onSeleccionarEstado={seleccionarEstadoDesdeMapa}
-                      onSeleccionarCiudad={seleccionarCiudadDesdeMapa}
-                    />
-                  )}
-
-                  {/* El gráfico conserva su alto natural y, con un estado elegido, debajo
-                      va el resumen en vez de estirar las barras. */}
-                  <div className="tablero-lateral">
-                    {/* Primero lo que se sabe del lugar elegido; debajo, las mejores de ahí. */}
-                    {hayFiltrosUbicacion && (
-                      <ResumenEstado
-                        universidades={universidadesFiltradas}
-                        estadoSeleccionado={filtros.estado}
-                      />
-                    )}
-                    <TopUniversidades
-                      universidades={topUniversidades}
-                      grupos={listaEquilibrada}
-                      lugar={hayFiltrosUbicacion ? (filtros.ciudad !== 'todas' ? filtros.ciudad : NOMBRES_ESTADOS[filtros.estado] ?? filtros.estado) : null}
-                      onSeleccionar={seleccionarUniversidad}
-                    />
-                  </div>
-                </section>
+          <section ref={bandaExplorarRef} className="banda banda-gris" aria-label="Explorar universidades">
+            <div className="in exploracion">
+              <div className="exploracion-mapa">
+                <MapaInteractivo
+                  universidades={universidadesSinUbicacion}
+                  estado={filtros.estado} ciudad={filtros.ciudad}
+                  top={topUniversidades}
+                  onSeleccionarEstado={seleccionarEstadoDesdeMapa}
+                  onSeleccionarCiudad={seleccionarCiudadDesdeMapa}
+                  onSeleccionarUniversidad={seleccionarUniversidad}
+                />
               </div>
-            </section>
-          )}
-
-          <section ref={bandaResultadosRef} className="banda banda-blanco" aria-label="Resultados">
-            <div className="in cuerpo">
-              <Filtros
-                estadoSeleccionado={estadoSeleccionado} setEstadoSeleccionado={setEstadoSeleccionado}
-                ciudadSeleccionada={ciudadSeleccionada} setCiudadSeleccionada={setCiudadSeleccionada}
-                estadosUnicos={estadosUnicos} ciudadesUnicas={ciudadesUnicas}
-                puntajeMath={puntajeMath} setPuntajeMath={setPuntajeMath}
-                puntajeLectura={puntajeLectura} setPuntajeLectura={setPuntajeLectura}
-                puntajeSoloTotal={puntajeSoloTotal} setPuntajeSoloTotal={setPuntajeSoloTotal}
-                puntajeTotal={puntajeTotal} exigirSAT={exigirSAT} setExigirSAT={setExigirSAT}
-                tiposUniversidad={tiposUniversidad} setTiposUniversidad={setTiposUniversidad}
-                precioMaximo={precioMaximo} setPrecioMaximo={setPrecioMaximo}
-                nombresEstados={NOMBRES_ESTADOS}
-                filtrosActivos={filtrosActivos} onLimpiar={limpiarFiltros}
-                conteoNiveles={conteoNiveles}
-                conteoPolitica={conteoPolitica}
-                nivelesSAT={nivelesSAT} setNivelesSAT={setNivelesSAT}
-                onAbrirMapa={angosto ? () => setMapaAbierto(true) : undefined}
-                conPuntaje={false}
-              />
-              <main className="columna-principal">
+              <main className="exploracion-lista">
                 <div ref={listaRef} className="lista-ancla">
                 <ListaUniversidades
                   universidadesFiltradas={universidadesFiltradas} universidadesOrdenadas={universidadesOrdenadas}
@@ -993,7 +854,7 @@ export default function App() {
             </div>
           </section>
 
-          {hayCajas && cajasArriba && !mapaAbierto && conteoNiveles && (
+          {hayCajas && cajasArriba && conteoNiveles && (
             <div className="barra-niveles" role="group" aria-label={`Tus grupos con un SAT de ${filtros.sat}`}>
               <div className="in barra-niveles-in">
                 <span className="barra-niveles-sat">SAT <strong className="numero">{filtros.sat}</strong></span>
@@ -1025,36 +886,7 @@ export default function App() {
           </div>
         </div>
 
-        {angosto && mapaAbierto && (
-          <div className="capa-mapa" role="dialog" aria-modal="true" aria-labelledby="capa-mapa-titulo">
-            <h2 id="capa-mapa-titulo" className="capa-mapa-titulo">Elige dónde quieres estudiar</h2>
-            <MapaGeo
-              datosMapaGeoEstados={mapa.datos}
-              universidadesFiltradas={mapa.universidades}
-              estadoSeleccionado={mapa.estado}
-              onSeleccionarEstado={st => elegirEnCapa(() => seleccionarEstadoDesdeMapa(st))}
-              onSeleccionarCiudad={ciudad => elegirEnCapa(() => seleccionarCiudadDesdeMapa(ciudad))}
-            />
-            {/* Los estados chicos (Rhode Island, Delaware…) son difíciles de tocar en el mapa:
-                aquí están todos como botones grandes, de los que tienen más universidades a menos. */}
-            <h3 className="capa-mapa-subtitulo">O elige de la lista</h3>
-            <ul className="capa-estados">
-              {estadosPorCantidad.map(([st, cantidad]) => (
-                <li key={st}>
-                  <button type="button" className="capa-estado" aria-pressed={estadoSeleccionado === st}
-                    onClick={() => elegirEnCapa(() => { setEstadoSeleccionado(st); setCiudadSeleccionada('todas'); })}>
-                    <span>{NOMBRES_ESTADOS[st] ?? st}</span>
-                    <span className="numero">{cantidad.toLocaleString()}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {/* Cerrar al pie, al alcance del pulgar. */}
-            <button type="button" className="boton boton-primario capa-mapa-cerrar" onClick={() => setMapaAbierto(false)} autoFocus>Cerrar</button>
-          </div>
-        )}
-
-        {angosto && listaAbajo && !contadorALaVista && !mapaAbierto && (
+        {angosto && listaAbajo && !contadorALaVista && (
           <button type="button" className="boton ver-resultados" onClick={() => listaRef.current?.scrollIntoView({ block: 'start' })}>
             Ver {universidadesFiltradas.length.toLocaleString()} {universidadesFiltradas.length === 1 ? 'universidad' : 'universidades'}
           </button>

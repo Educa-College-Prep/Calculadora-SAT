@@ -1,3 +1,4 @@
+import { resaltarEnMapa } from '../utils/resaltarMapa';
 import { memo, useEffect, useMemo, useState } from 'react';
 import type { Universidad } from '../types';
 import { formatNivel, formatDinero, formatPorcentaje, chipPoliticaSAT } from '../utils/formatters';
@@ -76,7 +77,9 @@ const FilaUniversidad = memo(function FilaUniversidad({
   const ranking = posicionUSNews(uni);
   const rango = rangoSAT(uni);
   return (
-    <li className={`fila${incompleta ? ' fila-incompleta' : ''}`}>
+    <li className={`fila${incompleta ? ' fila-incompleta' : ''}`}
+      onPointerEnter={() => resaltarEnMapa(uni)} onPointerLeave={() => resaltarEnMapa(null)}
+      onFocus={() => resaltarEnMapa(uni)} onBlur={() => resaltarEnMapa(null)}>
       <button
         type="button"
         className="fila-boton"
@@ -88,7 +91,7 @@ const FilaUniversidad = memo(function FilaUniversidad({
           <span className="fila-lugar">{uni.CITY}, {uni.STABBR}</span>
           <span className="marcas">
             {nivel && <EtiquetaNivel nivel={nivel} />}
-            {pideMasQue != null && <span className="marca">Pide bastante más que {pideMasQue}</span>}
+            {pideMasQue != null && <span className="marca marca-pide">Pide bastante más que {pideMasQue}</span>}
             {ranking && (
               <span className={`marca marca-ranking marca-ranking-${nivelRanking(ranking.puesto)} marca-con-ayuda`} data-ayuda={ayudaPuesto(ranking)}>
                 {textoPuesto(ranking)}
