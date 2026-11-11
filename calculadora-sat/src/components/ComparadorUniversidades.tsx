@@ -7,9 +7,11 @@ import { glosarioCampos } from '../utils/glosarioCampos';
 import { posicionUSNews, nivelRanking, textoPuesto, NOMBRE_LISTA, FUENTE_USNEWS, EDICION_USNEWS } from '../data/rankingUSNews';
 import { clasificar, rangoSAT, NIVELES, AYUDA_NIVELES } from '../utils/nivelSAT';
 import type { Nivel } from '../utils/nivelSAT';
-import { costosSegunPerfil, usePerfil } from '../utils/perfil';
+import { costosSegunPerfil, usePerfil, textoPerfil, resumenPerfil, esInternacional } from '../utils/perfil';
 import type { CostosPerfil, Perfil } from '../utils/perfil';
 import { NOMBRES_ESTADOS } from '../utils/estados';
+import { PreguntasPerfil } from './PreguntasPerfil';
+import { soloCiudadanos } from '../data/soloCiudadanos';
 import { claveUniversidad } from '../utils/useMiLista';
 import { buscarUniversidades } from '../utils/busqueda';
 import type { IndiceBusqueda } from '../utils/busqueda';
@@ -94,13 +96,6 @@ const ORDENES: { id: Orden; texto: string }[] = [
   { id: 'admision', texto: 'Admiten más' },
 ];
 
-/** Estados para elegir dónde vives, por nombre (sin los territorios chicos del Pacífico ni el grupo "Otras islas" del mapa). */
-const ESTADOS = Object.entries(NOMBRES_ESTADOS)
-  .filter(([sigla]) => !['AS', 'FM', 'GU', 'MH', 'MP', 'PW', 'IS'].includes(sigla))
-  .sort((a, b) => a[1].localeCompare(b[1], 'es'));
-
-const AYUDA_RESIDENTE = 'Para pagar la matrícula del estado y recibir ayuda del gobierno de EE. UU. normalmente hay que ser ciudadano o residente permanente y vivir en ese estado, en general desde hace al menos un año. Cada universidad decide quién cuenta como residente.';
-
 /** Si no usa el SAT, se dice: explica por qué no hay puntajes. */
 const sinSAT = (u: Universidad) => u.ADMCON7 === 'Ni requerido ni recomendado' ? 'No usa el SAT' : null;
 
@@ -113,13 +108,9 @@ function formatear(valor: number | null | undefined, formato: Fila['formato']): 
   return valor.toLocaleString('en-US');
 }
 
-/** Para quién están calculados los costos: "estudiante internacional", "vives en Texas". */
-const textoPerfil = (p: Perfil) =>
-  p.tipo === 'internacional' ? 'estudiante internacional'
-    : p.estado ? `vives en ${NOMBRES_ESTADOS[p.estado] ?? p.estado}` : 'vives en EE. UU.';
-
 function grupos(perfil: Perfil, puntaje: number): Grupo[] {
-  const residente = perfil.tipo === 'eeuu';
+  // Con ciudadanía o green card: recibe ayuda federal (precio neto) y compite por becas como cualquiera.
+  const residente = !esInternacional(perfil);
   return [
     {
       // Lo que más pesa para decidir va primero y en grande: posibilidades, admisión, costo y salario.
@@ -583,7 +574,7 @@ export function ComparadorUniversidades({
               {!verControles && (
                 <span className="mi-lista-resumen-controles">
                   {/* "Sin SAT" a la vista: la tabla pide el puntaje, y en celular el campo está aquí dentro. */}
-                  {[puntajeSAT > 0 ? `SAT ${puntajeSAT}` : 'Sin SAT', perfil.tipo === 'internacional' ? 'Internacional' : 'Vivo en EE. UU.',
+                  {[puntajeSAT > 0 ? `SAT ${puntajeSAT}` : 'Sin SAT', resumenPerfil(perfil),
                     ORDENES.find(o => o.id === orden)?.texto].filter(Boolean).join(' · ')}
                 </span>
               )}
@@ -610,30 +601,9 @@ export function ComparadorUniversidades({
                 </div>
               </div>
               <div className="mi-lista-control mi-lista-control-perfil">
-                <span id="perfil-titulo" className="mi-lista-control-etiqueta">Calcular costos para</span>
+                <span className="mi-lista-control-etiqueta">Calcular costos para ti</span>
                 <div className="perfil">
-                  <div className="segmento" role="radiogroup" aria-labelledby="perfil-titulo">
-                    <label className={perfil.tipo === 'internacional' ? 'activo' : undefined}>
-                      <input type="radio" name="perfil" checked={perfil.tipo === 'internacional'}
-                        onChange={() => setPerfil({ tipo: 'internacional' })} />
-                      Estudiante internacional
-                    </label>
-                    <label className={perfil.tipo === 'eeuu' ? 'activo' : undefined}>
-                      <input type="radio" name="perfil" checked={perfil.tipo === 'eeuu'}
-                        onChange={() => setPerfil({ tipo: 'eeuu', estado: perfil.tipo === 'eeuu' ? perfil.estado : null })} />
-                      Vivo en EE. UU.
-                    </label>
-                  </div>
-                  {perfil.tipo === 'eeuu' && (
-                    <span className="perfil-estado">
-                      <label htmlFor="perfil-estado" className="visualmente-oculto">Estado donde vives</label>
-                      <select id="perfil-estado" value={perfil.estado ?? ''} onChange={e => setPerfil({ tipo: 'eeuu', estado: e.target.value || null })}>
-                        <option value="">Elige tu estado</option>
-                        {ESTADOS.map(([sigla, nombre]) => <option key={sigla} value={sigla}>{nombre}</option>)}
-                      </select>
-                      <InfoTooltip sobre="Vivo en EE. UU." texto={AYUDA_RESIDENTE} />
-                    </span>
-                  )}
+                  <PreguntasPerfil perfil={perfil} setPerfil={setPerfil} />
                 </div>
               </div>
               <label className="mi-lista-control mi-lista-orden">
@@ -716,6 +686,8 @@ export function ComparadorUniversidades({
                             )}
                             {u.CONTROL && <span className={claseControl(u.CONTROL)}>{u.CONTROL === 'Pública' ? 'Pública' : 'Privada'}</span>}
                             {u.ICLEVEL === '2-Year' && <span className="marca">2 años</span>}
+                            {/* Con ciudadanía la marca sobra: puede postular igual. */}
+                            {soloCiudadanos(u) && perfil.estatus !== 'ciudadano' && <span className="marca marca-aviso" title="Las academias militares solo admiten ciudadanos de EE. UU.">Solo ciudadanos</span>}
                           </span>
                         </th>
                       );

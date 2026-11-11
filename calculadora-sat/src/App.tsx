@@ -1,6 +1,8 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useDeferredValue, useRef } from 'react';
 import type { Universidad } from './types';
 import { NOMBRES_ESTADOS, OTRAS_ISLAS, CODIGO_ISLAS, enLugares } from './utils/estados';
+import { usePerfil, esInternacional, cobraSegunEstado, pagaComoDelEstado, costosSegunPerfil } from './utils/perfil';
+import { soloCiudadanos } from './data/soloCiudadanos';
 import { crearIndiceBusqueda, buscarUniversidades } from './utils/busqueda';
 
 import { Buscador } from './components/Buscador';
@@ -51,7 +53,25 @@ function aNumero(valor: unknown): number | null {
 
 
 export default function App() {
-  const [universidades, setUniversidades] = useState<Universidad[]>([]);
+  const [datosUniversidades, setUniversidades] = useState<Universidad[]>([]);
+  // Quién es el estudiante (ciudadanía o green card, y dónde vive): lo pregunta el paso del
+  // presupuesto y lo comparten la ficha y Mi lista.
+  const [perfil] = usePerfil();
+  /**
+   * Los datos con el costo al año de este perfil. COSTO_ANUAL viene con la matrícula de fuera
+   * del estado (la que paga un internacional); con ciudadanía o green card y viviendo en un
+   * estado, sus públicas usan la del estado. Solo se copian esas: el resto queda igual (mismo
+   * objeto), así nada más se entera del cambio.
+   */
+  const universidades = useMemo(() => {
+    if (esInternacional(perfil) || !perfil.viveEnEEUU || !perfil.estado) return datosUniversidades;
+    return datosUniversidades.map(u => {
+      if (!cobraSegunEstado(u) || !pagaComoDelEstado(u, perfil)) return u;
+      return { ...u, COSTO_ANUAL: costosSegunPerfil(u, perfil).total };
+    });
+  }, [datosUniversidades, perfil]);
+  /** Sin ciudadanía no se muestran las academias militares: solo admiten ciudadanos (la green card no alcanza). */
+  const ocultarSoloCiudadanos = perfil.estatus !== 'ciudadano';
   const [universidadSeleccionada, setUniversidadSeleccionada] = useState<Universidad | null>(null);
 
   // Los filtros se leen de la URL una sola vez, al abrir: así se pueden compartir, guardar en
@@ -317,6 +337,7 @@ export default function App() {
 
     const lista = universidades.filter((uni) => {
       // Filtros duros: aquí no hay ambigüedad, el dato siempre existe.
+      if (ocultarSoloCiudadanos && soloCiudadanos(uni)) return false;
       if (resultadoBusqueda && (uni._id == null || !resultadoBusqueda.posicion.has(uni._id))) return false;
       if (tipos.length > 0) {
         const tipo = tipoControl(uni.CONTROL);
@@ -414,7 +435,18 @@ export default function App() {
       viendoMuyPorEncima,
       conteoPolitica: contarPolitica(viendoMuyPorEncima ? encimaSinPolitica : sinFiltroPolitica.filter(delNivel)),
     };
-  }, [universidades, resultadoBusqueda, filtros, verEncimaDe, carrerasPorUnitid, ofreceCarrera]);
+  }, [universidades, resultadoBusqueda, filtros, verEncimaDe, carrerasPorUnitid, ofreceCarrera, ocultarSoloCiudadanos]);
+
+  /**
+   * Cuántas academias militares se ocultaron por no tener ciudadanía, de las que estarían en el
+   * lugar (y la búsqueda) elegidos: los resultados lo dicen, para que no parezca que faltan.
+   */
+  const ocultasPorCiudadania = useMemo(() => !ocultarSoloCiudadanos ? 0 : universidades.filter(u => soloCiudadanos(u)
+    && (filtros.estado === 'todos' || u.STABBR === filtros.estado)
+    && (filtros.estados.length === 0 || enLugares(filtros.estados, u.STABBR))
+    && !(filtros.excluidos.length > 0 && enLugares(filtros.excluidos, u.STABBR))
+    && (!resultadoBusqueda || (u._id != null && resultadoBusqueda.posicion.has(u._id)))).length,
+  [ocultarSoloCiudadanos, universidades, filtros.estado, filtros.estados, filtros.excluidos, resultadoBusqueda]);
 
 
   // Filtros activos, con nombre para explicar qué quita "Limpiar" (el puntaje SAT y
@@ -560,6 +592,7 @@ export default function App() {
     if (!enPasos || universidades.length === 0 || universidadesFiltradas.length > 10) return null;
     type Prueba = Pick<typeof filtros, 'estado' | 'estados' | 'excluidos' | 'carreras' | 'precio' | 'politica' | 'sat'>;
     const encaja = (u: Universidad, f: Prueba) => {
+      if (ocultarSoloCiudadanos && soloCiudadanos(u)) return false;
       if (filtros.tipos.length > 0) {
         const tipo = tipoControl(u.CONTROL);
         if (tipo == null || !filtros.tipos.includes(tipo)) return false;
@@ -617,7 +650,7 @@ export default function App() {
       boton: mejor.boton,
       aplicar: mejor.aplicar,
     };
-  }, [enPasos, universidades, universidadesFiltradas.length, filtros, carrerasPorUnitid, elegirEstados, excluirEstados]);
+  }, [enPasos, universidades, universidadesFiltradas.length, filtros, carrerasPorUnitid, elegirEstados, excluirEstados, ocultarSoloCiudadanos]);
 
   // Para "Por ahora encajan": de las que encajan (todas ofrecen la carrera, o no se sabe), cuántas publican su salario.
   const conDatoCarrera = useMemo(() => {
@@ -1022,6 +1055,7 @@ export default function App() {
                         nombreCompleto: listaCarrerasElegidas.join(', '),
                         salario: salarioCarrera,
                       } : null}
+                  ocultasPorCiudadania={ocultasPorCiudadania} onCambiarPerfil={() => editarPaso(3)}
                 />
                 </div>
               </main>

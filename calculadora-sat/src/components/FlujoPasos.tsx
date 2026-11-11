@@ -4,6 +4,9 @@ import type { Universidad } from '../types';
 import type { ArchivoSalarios } from '../utils/salariosCarreras';
 import { nombreCarrera } from '../utils/salariosCarreras';
 import { resumirNombres } from '../utils/formatters';
+import { usePerfil, esInternacional } from '../utils/perfil';
+import { soloCiudadanos } from '../data/soloCiudadanos';
+import { PreguntasPerfil } from './PreguntasPerfil';
 import { SINONIMOS_CARRERAS } from '../data/carrerasEspanol';
 import { NOMBRES_ESTADOS, OTRAS_ISLAS } from '../utils/estados';
 import { PRECIO_MAXIMO_SLIDER } from '../utils/filtrosURL';
@@ -515,16 +518,26 @@ function PasoDonde({ estados, setEstados, excluidos, setExcluidos, conteo, unive
 function PasoPresupuesto({ precio, setPrecio, masDeTope, setMasDeTope, universidades }: {
   precio: number; setPrecio: (p: number) => void; masDeTope: boolean; setMasDeTope: (v: boolean) => void; universidades: Universidad[];
 }) {
-  const entran = useMemo(() => PRESUPUESTOS.map(p => universidades.filter(u => u.COSTO_ANUAL != null && u.COSTO_ANUAL <= p).length), [universidades]);
+  // Quién es: cambia el costo de las públicas de su estado (ya viene en COSTO_ANUAL, desde App) y,
+  // sin ciudadanía, quita las academias militares. Se pregunta aquí porque es donde cambia el precio.
+  const [perfil, setPerfil] = usePerfil();
+  const ocultar = perfil.estatus !== 'ciudadano';
+  const entran = useMemo(() => PRESUPUESTOS.map(p => universidades.filter(u =>
+    u.COSTO_ANUAL != null && u.COSTO_ANUAL <= p && !(ocultar && soloCiudadanos(u))).length), [universidades, ocultar]);
   // La más cara, para el detalle de "Más de $80,000": así se ve que el tope real es más alto.
   const masCara = useMemo(() => Math.max(0, ...universidades.map(u => u.COSTO_ANUAL ?? 0)), [universidades]);
   const tope = PRESUPUESTOS[PRESUPUESTOS.length - 1];
+  const pagaMatriculaDelEstado = !esInternacional(perfil) && perfil.viveEnEEUU && perfil.estado != null;
   const sinTope = precio >= PRECIO_MAXIMO_SLIDER;
   const elegir = (p: number, mas = false) => { setPrecio(p); setMasDeTope(mas); };
   return (
     <section className="flujo-tarjeta" aria-labelledby="paso-titulo">
       <h1 id="paso-titulo" className="flujo-titulo" tabIndex={-1}>¿Cuánto podría pagar tu familia al año?</h1>
       <p className="flujo-subtitulo">Sin presión: lo puedes cambiar cuando quieras, y en cada ficha verás cuánta beca suelen dar.</p>
+      {/* Antes de los montos: de esto depende cuánto cuesta cada una para ti. */}
+      <div className="flujo-perfil">
+        <PreguntasPerfil perfil={perfil} setPerfil={setPerfil} />
+      </div>
       <div className="flujo-presupuestos">
         {PRESUPUESTOS.map((p, i) => (
           <button key={p} type="button" className="flujo-caja" aria-pressed={precio === p} onClick={() => elegir(p)}>
@@ -543,7 +556,13 @@ function PasoPresupuesto({ precio, setPrecio, masDeTope, setMasDeTope, universid
           <span className="flujo-caja-detalle">Te mostramos todas</span>
         </button>
       </div>
-      <p className="flujo-nota">Costo al año = matrícula para quien viene de fuera del estado + costo de vida, antes de becas (College Scorecard). Las que no lo publican se quedan, al final.</p>
+      <p className="flujo-nota">
+        Costo al año = matrícula + costo de vida, antes de becas (College Scorecard).{' '}
+        {pagaMatriculaDelEstado
+          ? `En las públicas de ${NOMBRES_ESTADOS[perfil.estado!] ?? perfil.estado} usamos la matrícula del estado; en las demás, la de fuera del estado.`
+          : 'En las públicas usamos la matrícula de fuera del estado, la que pagas si no vives en ese estado.'}
+        {' '}Las que no lo publican se quedan, al final.
+      </p>
     </section>
   );
 }

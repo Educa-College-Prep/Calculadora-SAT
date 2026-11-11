@@ -36,6 +36,9 @@ interface Props {
    * primero con las que lo publican. Las que no la ofrecen ya se descartaron en App. null = sin carrera.
    */
   carrera?: { etiqueta: string; nombreCompleto: string; salario: (uni: Universidad) => number | null } | null;
+  /** Academias militares ocultas por no tener ciudadanía: se avisa, con un botón para cambiar la respuesta. */
+  ocultasPorCiudadania?: number;
+  onCambiarPerfil?: () => void;
 }
 
 const OPCIONES_POR_PAGINA = [25, 50, 100, 200];
@@ -205,6 +208,8 @@ export function ListaUniversidades({
   busqueda,
   onBorrarBusqueda,
   carrera = null,
+  ocultasPorCiudadania = 0,
+  onCambiarPerfil,
 }: Props) {
   const [porPagina, setPorPagina] = useState<number>(50);
   const [pagina, setPagina] = useState<number>(1);
@@ -289,6 +294,14 @@ export function ListaUniversidades({
             : [...faltantesPorId.values()].every(f => f.length === 1 && f[0] === 'Sin datos de carreras')
             ? `${faltantesPorId.size.toLocaleString('en-US')} no reportan sus carreras a College Scorecard: puede que ofrezcan la que buscas. Están al final de los resultados, marcadas.`
             : `${faltantesPorId.size.toLocaleString('en-US')} no tienen alguno de los datos que piden tus filtros. Están al final de los resultados, marcadas.`}
+        </p>
+      )}
+
+      {/* No se esconden en silencio: si no, parece que faltan (quien busca "West Point" no la encontraba). */}
+      {ocultasPorCiudadania > 0 && (
+        <p className="nota-info lista-aviso">
+          {ocultasPorCiudadania === 1 ? 'Ocultamos 1 academia militar' : `Ocultamos ${ocultasPorCiudadania} academias militares`}: solo admiten ciudadanos de EE. UU.
+          {onCambiarPerfil && <>{' '}<button type="button" className="boton-enlace" onClick={onCambiarPerfil}>Tengo ciudadanía</button></>}
         </p>
       )}
 

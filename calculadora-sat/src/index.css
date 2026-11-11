@@ -2583,6 +2583,28 @@ html { scroll-padding-top: calc(var(--alto-barra, 0px) + var(--alto-niveles, 0px
 .segmento input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .segmento label:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
 .perfil-estado { display: inline-flex; align-items: center; gap: 4px; }
+/* Las dos preguntas del perfil (¿ciudadanía o green card? y ¿dónde vives?). Trae sus propios
+   colores: se usa en los pasos y en su burbuja (fuera de .ficha/.mi-lista, que los definen). */
+.perfil-preguntas {
+  --surface: var(--hoja); --muted: var(--grafito-suave); --ink: var(--grafito); --line: var(--linea);
+  --brand: var(--tinta); --navy: var(--tinta-fuerte);
+  display: flex; flex-wrap: wrap; gap: 14px 32px;
+}
+.perfil-pregunta { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.perfil-pregunta-titulo { font-size: 14px; font-weight: 600; color: var(--ink); }
+/* El "?" sigue a la última palabra, en la misma línea (no salta solo a la de abajo). */
+.perfil-pregunta-titulo .ayuda-tooltip { display: inline-flex; margin-left: 4px; vertical-align: -5px; }
+.perfil-vive { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.flujo-perfil { padding: 16px 18px; background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--radio); }
+@media (max-width: 640px) {
+  /* En el celular cada pregunta a lo ancho y sus opciones en partes iguales: "Green card" y
+     "Fuera de EE. UU." no caben si cada una mide lo que su texto. */
+  .perfil-pregunta, .perfil-vive, .perfil-preguntas .segmento { width: 100%; }
+  .perfil-preguntas .segmento label { flex: 1 1 0; justify-content: center; padding: 0 8px; text-align: center; }
+  .perfil-vive .perfil-estado { width: 100%; }
+  .perfil-vive .perfil-estado select { flex: 1 1 auto; width: 100%; }
+  .flujo-perfil { padding: 14px; }
+}
 .perfil-estado select, .mi-lista-orden select { width: auto; height: 50px; min-height: 50px; border-radius: 999px; padding-left: 20px; padding-right: 46px; background-position: right 18px center; }
 .mi-lista-orden { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 
