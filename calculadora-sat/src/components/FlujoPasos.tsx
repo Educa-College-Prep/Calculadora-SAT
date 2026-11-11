@@ -253,6 +253,8 @@ function ContenidoPaso(p: PropsContenido) {
  */
 export function PasoEnBurbuja(props: PropsContenido & { encajan: number; onCerrar: () => void }) {
   const { paso, encajan, onCerrar, universidades } = props;
+  /** El nombre corto de cada paso, para la cabecera de la burbuja. */
+  const NOMBRES_PASO_BURBUJA = ['Carrera', 'Dónde', 'Presupuesto', 'Tu SAT'];
   const encajanAnimado = useNumeroAnimado(encajan);
 
   // Al abrir, el foco va a la pregunta (el lector de pantalla la anuncia); al cerrar, se devuelve
@@ -272,9 +274,15 @@ export function PasoEnBurbuja(props: PropsContenido & { encajan: number; onCerra
     // Tocar el fondo (fuera de la burbuja) la cierra; los toques dentro no llegan al fondo.
     <div className="paso-burbuja-fondo" onClick={e => { if (e.target === e.currentTarget) onCerrar(); }}>
       <div className={`paso-burbuja${paso === 2 ? ' paso-burbuja-ancha' : ''}`} role="dialog" aria-modal="true" aria-labelledby="paso-titulo">
-        <button type="button" className="paso-burbuja-cerrar" onClick={onCerrar} aria-label="Cerrar">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
-        </button>
+        {/* Cabecera fija: deja claro que es una ventana encima de los resultados (y no otra
+            página), con la x siempre a mano aunque se baje dentro del paso. */}
+        <div className="paso-burbuja-cabeza">
+          <span className="paso-burbuja-asa" aria-hidden="true" />
+          <p className="paso-burbuja-etiqueta">Cambiar tu respuesta · <strong>{NOMBRES_PASO_BURBUJA[paso - 1]}</strong></p>
+          <button type="button" className="paso-burbuja-cerrar" onClick={onCerrar} aria-label="Cerrar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
         <div className="paso-burbuja-cuerpo">
           <ContenidoPaso {...props} />
         </div>

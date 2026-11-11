@@ -3638,35 +3638,48 @@ html:has(.paso-burbuja-fondo) { overflow: hidden; }
 .paso-burbuja-fondo {
   position: fixed; inset: 0; z-index: 1150;
   display: flex; align-items: center; justify-content: center; padding: 24px;
-  background: rgba(17, 29, 63, 0.45);
+  /* Bien oscuro: los resultados quedan claramente detrás y la burbuja se lee como una ventana. */
+  background: rgba(17, 29, 63, 0.62);
   animation: paso-burbuja-fondo var(--duration-fast, 200ms) ease-out;
 }
 .paso-burbuja {
   --navy: var(--tinta-fuerte); --sun: var(--resaltador);
   position: relative; display: flex; flex-direction: column;
   width: min(680px, 100%); max-height: min(860px, calc(100dvh - 48px));
-  background: var(--papel); border-radius: var(--radio); box-shadow: 0 24px 64px rgba(17, 29, 63, 0.35);
+  /* Blanca (la página es gris niebla): así no se confunde con lo de atrás. */
+  background: var(--hoja); border-radius: var(--radio); box-shadow: 0 24px 64px rgba(17, 29, 63, 0.45);
   overflow: hidden;
   animation: paso-burbuja-entra var(--duration-fast, 200ms) var(--ease-smooth-out, ease-out);
 }
 .paso-burbuja-ancha { width: min(1080px, 100%); }
-.paso-burbuja-cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
-/* Dentro de la burbuja la tarjeta del paso no necesita su propio borde. */
-.paso-burbuja .flujo-tarjeta { padding: 8px 8px 0; background: none; border: 0; }
-.paso-burbuja .flujo-donde-ficha { position: static; }
-.paso-burbuja-cerrar {
-  position: absolute; top: 12px; right: 12px; z-index: 2;
-  display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0;
-  color: var(--tinta-fuerte); background: var(--hoja); border: 1px solid var(--linea); border-radius: 999px; cursor: pointer;
+/* Cabecera, cuerpo que se desplaza y pie: el marco queda fijo y solo se mueve el contenido. */
+.paso-burbuja-cabeza {
+  position: relative; flex: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 12px 10px 20px;
+  border-bottom: 1px solid var(--linea);
 }
-.paso-burbuja-cerrar:hover { border-color: var(--tinta); }
-/* El título no se mete debajo de la x. */
-.paso-burbuja .flujo-titulo { padding-right: 44px; }
+.paso-burbuja-asa { display: none; }
+.paso-burbuja-etiqueta { margin: 0; font-size: 14px; color: var(--grafito-suave); }
+.paso-burbuja-etiqueta strong { color: var(--tinta-fuerte); }
+.paso-burbuja-cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; }
+/* Dentro de la burbuja la tarjeta del paso no necesita su propio borde. */
+.paso-burbuja .flujo-tarjeta { padding: 0; background: none; border: 0; box-shadow: none; }
+/* La ficha del estado, sobre blanco, se distingue con el gris de la página. */
+.paso-burbuja .flujo-donde-ficha { position: static; background: var(--papel); border-color: transparent; box-shadow: none; }
+.paso-burbuja-cerrar {
+  flex: none;
+  display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0;
+  color: var(--tinta-fuerte); background: var(--papel); border: 0; border-radius: 999px; cursor: pointer;
+}
+.paso-burbuja-cerrar:hover { background: var(--linea); }
 .paso-burbuja .flujo-modo button { white-space: nowrap; }
 .paso-burbuja-pie {
+  flex: none;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
   background: var(--hoja); border-top: 1px solid var(--linea);
+  box-shadow: 0 -6px 16px rgba(17, 29, 63, 0.06);
 }
 .paso-burbuja-pie .boton-sol { min-width: 120px; }
 @keyframes paso-burbuja-fondo { from { opacity: 0; } to { opacity: 1; } }
@@ -3674,11 +3687,21 @@ html:has(.paso-burbuja-fondo) { overflow: hidden; }
 @media (max-width: 640px) {
   .paso-burbuja-fondo { align-items: flex-end; padding: 0; }
   .paso-burbuja, .paso-burbuja-ancha {
-    width: 100%; max-height: calc(100dvh - 40px);
-    border-radius: 18px 18px 0 0;
+    width: 100%;
+    /* Deja ver una franja de los resultados arriba: se nota que es una hoja encima, no otra página. */
+    max-height: calc(100dvh - 72px);
+    border-radius: 20px 20px 0 0;
     animation-name: paso-burbuja-sube;
   }
-  .paso-burbuja-cuerpo { padding: 12px 8px; }
+  /* El asa de las hojas del celular: señala que es una capa que sube desde abajo. */
+  .paso-burbuja-cabeza { padding: 18px 8px 8px 16px; }
+  .paso-burbuja-asa {
+    display: block; position: absolute; top: 7px; left: 50%; transform: translateX(-50%);
+    width: 40px; height: 4px; border-radius: 999px; background: var(--linea);
+  }
+  .paso-burbuja-cuerpo { padding: 16px 14px; }
+  /* Con el margen de la hoja, la pista del mapa no cabía en su única línea. */
+  .paso-burbuja .cuadritos-pista { font-size: 13px; }
 }
 @keyframes paso-burbuja-sube { from { transform: translateY(100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .paso-burbuja-fondo, .paso-burbuja { animation: none; } }
