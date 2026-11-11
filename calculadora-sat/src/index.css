@@ -3669,7 +3669,15 @@ html[data-vista='ficha'] .barra-educa-lista-largo { display: none; }
   .comparar-tabla-apilada td, .comparar-tabla-apilada .comparar-uni { min-width: var(--ancho-uni); }
   .comparar-tabla-apilada .comparar-uni { border-left: 1px solid var(--line); }
   .comparar-tabla-apilada .comparar-uni:first-child, .comparar-tabla-apilada td:first-child { border-left: 0; }
-  .comparar-tabla-apilada .comparar-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* El nombre corto en hasta dos líneas y cortado con "…": un botón no se estira solo al ancho de
+     la celda (se medía por su texto y se encimaba con el de al lado), por eso el width: 100%. */
+  .comparar-tabla-apilada .comparar-nombre {
+    width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    /* Sin el relleno de arriba y abajo: dentro de él asomaba la tercera línea, cortada. */
+    margin: 0; padding-block: 0;
+  }
+  .comparar-tabla-apilada .comparar-lugar { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* La línea de la etiqueta: arriba de sus celdas, pegada a la izquierda al deslizar de lado. Mide
      lo que se ve de la caja (--ancho-visible, del componente), así lo de la derecha tampoco se corre. */
   .comparar-fila-etiqueta th { padding: 10px 0 2px; text-align: left; background: var(--surface); border-top: 1px solid var(--line); }
