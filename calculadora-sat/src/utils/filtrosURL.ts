@@ -68,7 +68,6 @@ const URL_A_NIVEL = new Map<string, Nivel>(
 );
 
 const ORDEN_A_URL: Record<string, string> = {
-  USNEWS_ORDEN: 'ranking',
   ADM_RATE: 'admision',
   SAT_AVG: 'sat',
   COSTO_ANUAL: 'costo',
@@ -76,6 +75,8 @@ const ORDEN_A_URL: Record<string, string> = {
   INSTNM: 'nombre',
 };
 const URL_A_ORDEN = new Map(Object.entries(ORDEN_A_URL).map(([orden, token]) => [token, orden]));
+// Los enlaces viejos con ?orden=ranking abren el orden por defecto, que ahora es el ranking.
+URL_A_ORDEN.set('ranking', 'ninguno');
 
 const OPCIONES_POLITICA = ['requerido', 'opcional', 'no-considera', 'no-exige'];
 const TIPOS: TipoControl[] = ['publica', 'privada'];

@@ -3,7 +3,7 @@ import type { Universidad } from '../types';
 import { formatNivel, formatDinero, formatPorcentaje, chipPoliticaSAT } from '../utils/formatters';
 import { BotonGuardar } from './BotonGuardar';
 import { claveUniversidad } from '../utils/useMiLista';
-import { posicionUSNews, textoPuesto, ayudaPuesto, nivelRanking } from '../data/rankingUSNews';
+import { posicionUSNews, textoPuesto, ayudaPuesto, nivelRanking, EDICION_USNEWS } from '../data/rankingUSNews';
 import { alcanzable, clasificar, rangoSAT } from '../utils/nivelSAT';
 import type { Nivel } from '../utils/nivelSAT';
 import { EtiquetaNivel } from './EtiquetaNivel';
@@ -34,7 +34,7 @@ interface Props {
    * La carrera elegida en los pasos: cada fila muestra lo que ganan sus egresados ahí, y la lista va
    * primero con las que lo publican. Las que no la ofrecen ya se descartaron en App. null = sin carrera.
    */
-  carrera?: { nombre: string; salario: (uni: Universidad) => number | null } | null;
+  carrera?: { etiqueta: string; nombreCompleto: string; salario: (uni: Universidad) => number | null } | null;
 }
 
 const OPCIONES_POR_PAGINA = [25, 50, 100, 200];
@@ -79,7 +79,7 @@ const FilaUniversidad = memo(function FilaUniversidad({
   /** "Guardar" con texto mientras Mi lista está vacía: así se entiende qué hace la estrella. */
   guardarConTexto: boolean;
   /** Salario de la carrera elegida en esta universidad (null = no lo publica); undefined = sin carrera. */
-  carrera?: { nombre: string; salario: number | null };
+  carrera?: { etiqueta: string; nombreCompleto: string; salario: number | null };
 }) {
   const incompleta = !!faltantes?.length;
   const ranking = posicionUSNews(uni);
@@ -136,11 +136,11 @@ const FilaUniversidad = memo(function FilaUniversidad({
             </span>
             <span className="dato-etiqueta">costo al año</span>
           </span>
-          {/* Con una carrera elegida, lo que ganan sus egresados aquí: es por lo que se ordena la lista. */}
+          {/* Con una carrera elegida, lo que ganan sus egresados aquí (un dato más, no el orden). */}
           {carrera && carrera.salario != null && (
-            <span className="dato dato-orden" title={`Salario mediano a los 4 años de graduarse en ${carrera.nombre} (College Scorecard)`}>
+            <span className="dato" title={`Salario mediano a los 4 años de graduarse (College Scorecard). Carreras: ${carrera.nombreCompleto}`}>
               <span className="dato-valor numero">{formatDinero(carrera.salario)}</span>
-              <span className="dato-etiqueta">{carrera.nombre}</span>
+              <span className="dato-etiqueta">{carrera.etiqueta}</span>
             </span>
           )}
           {/* Ordenando por un dato que la fila no muestra, se agrega: así se ve por qué va aquí. */}
@@ -171,8 +171,8 @@ const FilaUniversidad = memo(function FilaUniversidad({
  * elegir universidad. Cada uno trae su dirección natural (la que se aplica al elegirlo).
  */
 const ORDENES: { valor: string; texto: string; direccion?: 'asc' | 'desc' }[] = [
-  { valor: 'ninguno', texto: 'Recomendado' },
-  { valor: 'USNEWS_ORDEN', texto: 'Ranking U.S. News 2027', direccion: 'asc' },
+  // El orden por defecto es el ranking (ver App): sin "Recomendado", que prometía un consejo de Educa.
+  { valor: 'ninguno', texto: `Ranking U.S. News ${EDICION_USNEWS}` },
   { valor: 'ADM_RATE', texto: 'Tasa de admisión', direccion: 'desc' },
   { valor: 'SAT_AVG', texto: 'SAT promedio', direccion: 'desc' },
   { valor: 'COSTO_ANUAL', texto: 'Costo al año', direccion: 'asc' },
@@ -268,12 +268,7 @@ export function ListaUniversidades({
           </div>
           {ordenarPor === 'ninguno' && (
             <p className="ayuda orden-explicacion">
-              {/* Todas ofrecen la carrera (o no se sabe, y van marcadas): se dice por qué la lista empieza donde empieza. */}
-              {carrera
-                ? `Primero las ${universidadesFiltradas.filter(u => carrera.salario(u) != null).length.toLocaleString('en-US')} que publican cuánto ganan sus egresados de ${carrera.nombre}, de más a menos; después, las que la ofrecen sin publicar el salario.`
-                : puntajeSAT > 0
-                ? 'Primero donde tu probabilidad es alta, luego media y baja; en cada una, por ranking y salario.'
-                : 'Primero las del ranking U.S. News; luego por salario de egresados.'}
+              Primero las del ranking, de la #1 hacia abajo; después, las que no están en él, por SAT promedio.
             </p>
           )}
         </div>
@@ -306,7 +301,7 @@ export function ListaUniversidades({
                 pideMasQue={puntajeSAT > 0 && alcanzable(uni, puntajeSAT) === false ? puntajeSAT : null}
                 ordenarPor={ordenarPor}
                 guardarConTexto={guardadas.size === 0}
-                carrera={carrera ? { nombre: carrera.nombre, salario: carrera.salario(uni) } : undefined}
+                carrera={carrera ? { etiqueta: carrera.etiqueta, nombreCompleto: carrera.nombreCompleto, salario: carrera.salario(uni) } : undefined}
               />
             ))}
           </ul>

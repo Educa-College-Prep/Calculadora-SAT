@@ -60,3 +60,12 @@ export const formatPorcentajeDesdeConteo = (
   const pct = calcularPorcentajeDesdeConteo(numerador, denominador);
   return pct == null ? null : `${pct.toFixed(1)}%`;
 };
+/**
+ * Nombres elegidos para mostrar en poco espacio: hasta 3 con "o" ("Biología o Psicología"); con
+ * más, los 3 primeros y cuántos quedan ("Biología, Psicología, Enfermería y 8 más"). Una lista de
+ * 11 carreras completa no cabía en la píldora de los resultados ni en la columna de la lista.
+ */
+export function resumirNombres(nombres: string[], maximo = 3): string {
+  if (nombres.length <= maximo) return nombres.join(' o ');
+  return `${nombres.slice(0, maximo).join(', ')} y ${nombres.length - maximo} más`;
+}

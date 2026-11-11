@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import type { Universidad } from '../types';
 import type { ArchivoSalarios } from '../utils/salariosCarreras';
 import { nombreCarrera } from '../utils/salariosCarreras';
+import { resumirNombres } from '../utils/formatters';
 import { SINONIMOS_CARRERAS } from '../data/carrerasEspanol';
 import { NOMBRES_ESTADOS, OTRAS_ISLAS } from '../utils/estados';
 import { PRECIO_MAXIMO_SLIDER } from '../utils/filtrosURL';
@@ -124,9 +125,7 @@ export function FlujoPasos(props: Props) {
   const [siguienteCorto, siguienteLargo] = ([
     ['Siguiente', ': dónde'], ['Siguiente', ': presupuesto'], ['Siguiente', ': tu SAT'], ['Ver', ' mis universidades'],
   ] as const)[paso - 1];
-  const nombreElegidas = carreras.length
-    ? [...new Set(carreras.map(c => CARRERAS_COMUNES.find(g => g.cips.includes(c))?.nombre ?? nombreCarrera(c, archivoCarreras)))].join(' o ')
-    : '';
+  const nombreElegidas = resumirNombres([...new Set(carreras.map(c => CARRERAS_COMUNES.find(g => g.cips.includes(c))?.nombre ?? nombreCarrera(c, archivoCarreras)))]);
   const encajanAnimado = useNumeroAnimado(encajan);
 
   // En celular la barra de abajo va fija a la pantalla (CSS): pegada al final del contenido, al

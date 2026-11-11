@@ -18,6 +18,7 @@ import { precargarListaFotos } from './utils/fotos';
 import { CARRERAS_COMUNES, TITULOS_PASOS } from './data/pasos';
 import { BurbujaMapa } from './components/BurbujaMapa';
 import { useArchivoCarreras, nombreCarrera } from './utils/salariosCarreras';
+import { resumirNombres } from './utils/formatters';
 import { DetalleUniversidad } from './components/DetalleUniversidad';
 import { ComparadorUniversidades } from './components/ComparadorUniversidades';
 import type { AvisoLista } from './components/ComparadorUniversidades';
@@ -69,7 +70,7 @@ export default function App() {
   // abierto, en celular tapaba toda la lista. Se abre con "Más filtros".
   const [masFiltros, setMasFiltros] = useState(false);
   const [ciudadSeleccionada, setCiudadSeleccionada] = useState<string>(inicial.ciudad);
-  /** Códigos CIP de las carreras que le interesan: quedan las que ofrecen alguna, ordenadas por salario. */
+  /** Códigos CIP de las carreras que le interesan: quedan las que ofrecen alguna. */
   const [carreras, setCarreras] = useState<string[]>(inicial.carreras);
   /** "Aún no lo presento" en el paso del SAT: solo cambia cómo se resume, no filtra nada. */
   const [satNoRendido, setSatNoRendido] = useState(false);
@@ -472,25 +473,16 @@ export default function App() {
     const posicion = resultadoBusqueda?.posicion;
 
     const sinDato = (u: Universidad) => (u._id != null && faltantesPorId.has(u._id) ? 1 : 0);
-    // Orden recomendado: con puntaje, primero donde tienes más probabilidad; dentro de cada
-    // nivel (y sin puntaje), primero las del ranking, después las de mejor salario de egresados
-    // y SAT promedio más alto, y al final las que tienen menos datos, así la lista no empieza con
-    // universidades llenas de "—".
+    // Orden por defecto: el ranking U.S. News, un criterio público que cualquiera puede revisar.
+    // No es "Recomendado": la app no conoce al estudiante como un asesor de Educa, y no prometemos
+    // lo que no podemos asegurar (decisión de marketing). Tampoco se ordena por salario de la
+    // carrera: no es el criterio de Educa. Las que no están en el ranking van después, por SAT
+    // promedio, y al final las que tienen menos datos, así la lista no empieza llena de "—".
     const SIN_RANKING = 1e6;
-    const ORDEN_NIVEL: Record<Nivel, number> = { 'Probabilidad alta': 0, 'Probabilidad media': 1, 'Probabilidad baja': 2 };
-    const nivelDe = (u: Universidad) => {
-      const n = filtros.sat > 0 ? clasificar(u, filtros.sat) : null;
-      return n ? ORDEN_NIVEL[n] : 3;
-    };
     const datos = (u: Universidad) =>
       Number(u.ADM_RATE != null) + Number(u.SAT_AVG != null) + Number(u.COSTO_ANUAL != null);
-    // Con una carrera elegida, lo primero es cuánto ganan sus egresados en cada universidad.
-    const conCarrera = filtros.carreras.length > 0;
-    const recomendado = (a: Universidad, b: Universidad) =>
-      (conCarrera ? (salarioCarrera(b) ?? 0) - (salarioCarrera(a) ?? 0) : 0)
-      || nivelDe(a) - nivelDe(b)
-      || (a.USNEWS_ORDEN ?? SIN_RANKING) - (b.USNEWS_ORDEN ?? SIN_RANKING)
-      || (b.MD_EARN_WNE_4YR ?? 0) - (a.MD_EARN_WNE_4YR ?? 0)
+    const porRanking = (a: Universidad, b: Universidad) =>
+      (a.USNEWS_ORDEN ?? SIN_RANKING) - (b.USNEWS_ORDEN ?? SIN_RANKING)
       || (b.SAT_AVG ?? 0) - (a.SAT_AVG ?? 0)
       || datos(b) - datos(a);
 
@@ -501,7 +493,7 @@ export default function App() {
 
       if (ordenarPor === 'ninguno') {
         // Buscando un nombre, manda la relevancia (MIT antes que Smith College).
-        return posicion ? (posicion.get(a._id ?? -1) ?? 0) - (posicion.get(b._id ?? -1) ?? 0) : recomendado(a, b);
+        return posicion ? (posicion.get(a._id ?? -1) ?? 0) - (posicion.get(b._id ?? -1) ?? 0) : porRanking(a, b);
       }
       const valA = (a as any)[ordenarPor];
       const valB = (b as any)[ordenarPor];
@@ -513,7 +505,7 @@ export default function App() {
       }
       return ordenDireccion === 'asc' ? Number(valA) - Number(valB) : Number(valB) - Number(valA);
     });
-  }, [universidadesFiltradas, faltantesPorId, ordenarPor, ordenDireccion, resultadoBusqueda, filtros.sat, filtros.carreras, salarioCarrera]);
+  }, [universidadesFiltradas, faltantesPorId, ordenarPor, ordenDireccion, resultadoBusqueda]);
 
   // Lo elegido en "¿Dónde?" como lista: varios estados, uno solo (con su ciudad) o ninguno.
   const seleccionEstados = useMemo(
@@ -624,11 +616,13 @@ export default function App() {
     if (filtros.carreras.length === 0 || carrerasPorUnitid.size === 0) return null;
     return universidadesFiltradas.filter(u => salarioCarrera(u) != null).length;
   }, [universidadesFiltradas, filtros.carreras, carrerasPorUnitid, salarioCarrera]);
-  /** "Computación" o "Biología o Psicología": las carreras elegidas, agrupando las de los botones. */
-  const nombreCarrerasElegidas = useMemo(
-    () => [...new Set(carreras.map(c => CARRERAS_COMUNES.find(g => g.cips.includes(c))?.nombre ?? nombreCarrera(c, archivoCarreras)))].join(' o '),
+  /** Las carreras elegidas, agrupando las de los botones ("Computación", "Biología", "Landscape Architecture"…). */
+  const listaCarrerasElegidas = useMemo(
+    () => [...new Set(carreras.map(c => CARRERAS_COMUNES.find(g => g.cips.includes(c))?.nombre ?? nombreCarrera(c, archivoCarreras)))],
     [carreras, archivoCarreras],
   );
+  /** "Biología o Psicología", o con muchas "Biología, Psicología, Enfermería y 8 más". */
+  const nombreCarrerasElegidas = useMemo(() => resumirNombres(listaCarrerasElegidas), [listaCarrerasElegidas]);
 
   const listaRef = useRef<HTMLDivElement>(null);
   // Al cambiar el lugar (desde la burbuja del mapa o "Más filtros"), la lista entra suave, sin
@@ -1013,7 +1007,12 @@ export default function App() {
                   puntajeSAT={filtros.sat}
                   busqueda={busquedaNombre} onBorrarBusqueda={() => setBusquedaNombre('')}
                   carrera={filtros.carreras.length > 0 && conDatoCarrera != null
-                    ? { nombre: nombreCarrerasElegidas, salario: salarioCarrera, } : null}
+                    ? {
+                        // Con una sola, su nombre; con varias, la fila muestra la mejor pagada de ellas.
+                        etiqueta: listaCarrerasElegidas.length === 1 ? listaCarrerasElegidas[0] : 'tu carrera mejor pagada',
+                        nombreCompleto: listaCarrerasElegidas.join(', '),
+                        salario: salarioCarrera,
+                      } : null}
                 />
                 </div>
               </main>

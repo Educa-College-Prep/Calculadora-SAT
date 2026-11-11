@@ -100,7 +100,7 @@ export const FichaEstado = memo(function FichaEstado({ estado, universidades, co
             })}
           </ul>
         ) : (
-          <p>Ninguna está en el top de U.S. News: en los resultados verás primero las de mejor salario de egresados.</p>
+          <p>Ninguna está en el top de U.S. News {EDICION_USNEWS}.</p>
         )}
         <p className="ficha-estado-fuente">U.S. News Best Colleges {EDICION_USNEWS} · College Scorecard e IPEDS</p>
       </div>
