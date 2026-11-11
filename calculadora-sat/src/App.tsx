@@ -94,6 +94,11 @@ export default function App() {
   const [masDeTope, setMasDeTope] = useState(false);
   /** Entró a un paso tocando una respuesta en los resultados: el paso ofrece volver directo a ellos. */
   const [editandoDesdeResultados, setEditandoDesdeResultados] = useState(false);
+  /**
+   * Al volver de una edición con "atrás", la entrada de los resultados tiene en la URL los filtros
+   * de antes: se reescribe con los de ahora (cambiar este número vuelve a correr el efecto que la escribe).
+   */
+  const [reescribirURL, setReescribirURL] = useState(0);
 
   const miLista = useMiLista();
   const [viendoMiLista, setViendoMiLista] = useState(false);
@@ -143,7 +148,7 @@ export default function App() {
     }), 300);
     return () => clearTimeout(espera);
   }, [busquedaNombre, estadoSeleccionado, estadosVarios, estadosExcluidos, ciudadSeleccionada, carreras, puntajeMath, puntajeLectura,
-      puntajeSoloTotal, exigirSAT, nivelesSAT, tiposUniversidad, precioMaximo, ordenarPor, ordenDireccion]);
+      puntajeSoloTotal, exigirSAT, nivelesSAT, tiposUniversidad, precioMaximo, ordenarPor, ordenDireccion, reescribirURL]);
 
   // El texto que se usa para filtrar va "un paso atrás" del que se ve en el input.
   // Así el tecleo nunca se congela aunque el filtrado de 4300 registros tarde.
@@ -646,11 +651,24 @@ export default function App() {
     if (n > 4) setEditandoDesdeResultados(false);
     window.scrollTo(0, 0);
   }, []);
-  /** Tocar una respuesta en los resultados: lleva a su paso, con "Ver resultados" para volver. */
+  /**
+   * Tocar una respuesta en los resultados: lleva a su paso, con "Ver resultados" para volver. Es
+   * una entrada del historial, así el "atrás" del celular (o del navegador) también vuelve a los
+   * resultados en vez de salir de la web.
+   */
   const editarPaso = useCallback((n: number) => {
+    window.history.pushState({ editandoPaso: n }, '');
     setEditandoDesdeResultados(true);
     irAPaso(n);
   }, [irAPaso]);
+  /** "Ver resultados" mientras edita: lo mismo que el "atrás", para no dejar la entrada colgada. */
+  const terminarEdicion = useCallback(() => {
+    if (window.history.state?.editandoPaso != null) window.history.back();
+    else irAPaso(5);
+  }, [irAPaso]);
+  // El manejador de "atrás" se registra una vez: lee la edición en curso desde un ref.
+  const editandoRef = useRef(editandoDesdeResultados);
+  useEffect(() => { editandoRef.current = editandoDesdeResultados; }, [editandoDesdeResultados]);
 
   // El detalle se abre como una entrada del historial del navegador: así el botón
   // "atrás" vuelve a la lista (y "adelante" reabre la universidad) en vez de salir de la web.
@@ -745,6 +763,19 @@ export default function App() {
 
   useEffect(() => {
     const alNavegar = (e: PopStateEvent) => {
+      // "Atrás" estando en un paso que se abrió desde los resultados: vuelve a los resultados con
+      // lo que cambió en ese paso (no con los filtros viejos que guardaba esa entrada de la URL).
+      if (editandoRef.current && e.state?.editandoPaso == null) {
+        irAPaso(5);
+        setReescribirURL(n => n + 1);
+        return;
+      }
+      // "Adelante" hacia una edición: vuelve a ese paso, con "Ver resultados".
+      if (e.state?.editandoPaso != null) {
+        setEditandoDesdeResultados(true);
+        irAPaso(e.state.editandoPaso);
+        return;
+      }
       // Los filtros también viajan en la URL: al volver atrás se reaplican tal como estaban.
       aplicarFiltrosURL(leerFiltrosDeURL(window.location.search));
       const id = e.state?.detalleId;
@@ -766,7 +797,7 @@ export default function App() {
     };
     window.addEventListener('popstate', alNavegar);
     return () => window.removeEventListener('popstate', alNavegar);
-  }, [universidades, aplicarFiltrosURL]);
+  }, [universidades, aplicarFiltrosURL, irAPaso]);
 
   // El logo y "College Finder" de la barra llevan a la vista principal (con los filtros
   // como estaban). Desde una ficha o Mi lista es una entrada nueva: "atrás" vuelve ahí.
@@ -844,7 +875,7 @@ export default function App() {
           conteoEstados={conteoPorEstado} sugerencia={sugerencia}
           precio={precioMaximo} setPrecio={setPrecioMaximo}
           masDeTope={masDeTope} setMasDeTope={setMasDeTope}
-          volverAResultados={editandoDesdeResultados ? () => irAPaso(5) : null}
+          volverAResultados={editandoDesdeResultados ? terminarEdicion : null}
           satTotal={puntajeTotal}
           setSatTotal={total => { setPuntajeMath(0); setPuntajeLectura(0); setPuntajeSoloTotal(total); }}
           satNoRendido={satNoRendido} setSatNoRendido={setSatNoRendido}

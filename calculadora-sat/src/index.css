@@ -3067,7 +3067,9 @@ html { scroll-padding-top: calc(var(--alto-barra, 0px) + var(--alto-niveles, 0px
    ========================================================================== */
 
 /* --navy y --sun los usa .boton-sol: fuera de .portada no están definidos. */
-.flujo { --navy: var(--tinta-fuerte); --sun: var(--resaltador); display: flex; flex-direction: column; min-height: calc(100vh - var(--alto-barra, 72px)); background: var(--papel); }
+/* overflow-x: clip: el paso nuevo entra deslizándose de lado y por un instante se salía de la
+   pantalla; en celular eso ensanchaba la página y todo "saltaba". clip no rompe lo sticky. */
+.flujo { --navy: var(--tinta-fuerte); --sun: var(--resaltador); display: flex; flex-direction: column; min-height: calc(100vh - var(--alto-barra, 72px)); overflow-x: clip; background: var(--papel); }
 
 /* Arriba: en qué paso va (chico, para que no compita con la pregunta) y el buscador, para quien
    ya sabe a cuál quiere ir. */
@@ -3498,6 +3500,14 @@ html[data-vista='ficha'] .barra-educa-lista-largo { display: none; }
   .flujo-progreso { font-size: 13px; }
   .flujo-arriba-in { padding-block: 8px; }
 
+  /* La barra de abajo, fija a la pantalla: "sticky" dependía del alto de cada paso y al cambiar de
+     paso se iba hacia abajo y volvía. Debajo del contenido se reserva su alto (lo publica FlujoPasos). */
+  .flujo { padding-bottom: var(--alto-flujo-barra, 140px); }
+  .flujo-barra {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  html:has(.flujo) { scroll-padding-bottom: calc(var(--alto-flujo-barra, 140px) + 12px); }
   /* Barra de abajo en dos filas: arriba cuántas encajan; abajo Atrás, Saltar y Siguiente, al mismo nivel. */
   .flujo-barra-in { gap: 8px; padding-block: 10px; }
   .flujo-cuenta { gap: 2px 8px; }

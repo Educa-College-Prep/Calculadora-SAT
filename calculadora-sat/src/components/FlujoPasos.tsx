@@ -135,6 +135,20 @@ export function FlujoPasos(props: Props) {
     : '';
   const encajanAnimado = useNumeroAnimado(encajan);
 
+  // En celular la barra de abajo va fija a la pantalla (CSS): pegada al final del contenido, al
+  // cambiar de paso se iba hacia abajo y volvía. Su alto (cambia con la sugerencia o la carrera)
+  // se reserva abajo del contenido para que nunca lo tape.
+  const barraRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const barra = barraRef.current;
+    if (!barra) return;
+    const publicar = () => document.documentElement.style.setProperty('--alto-flujo-barra', `${barra.offsetHeight}px`);
+    publicar();
+    const observador = new ResizeObserver(publicar);
+    observador.observe(barra);
+    return () => observador.disconnect();
+  }, []);
+
   return (
     <div className="flujo">
       <div className="flujo-arriba">
@@ -167,7 +181,7 @@ export function FlujoPasos(props: Props) {
       </div>
 
       {/* Fija abajo, como el total de un carrito: siempre a la vista y junto al botón de avanzar. */}
-      <div className="flujo-barra">
+      <div className="flujo-barra" ref={barraRef}>
         <div className="in flujo-barra-in">
           <div className="flujo-cuenta-zona">
             {/* El número animado es solo visual: al lector de pantalla se le anuncia el valor final, una vez. */}
