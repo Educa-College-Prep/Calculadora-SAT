@@ -478,6 +478,15 @@ function PasoDonde({ estados, setEstados, excluidos, setExcluidos, conteo, unive
         </div>
       </div>
       <aside className="flujo-donde-ficha" aria-label="Ficha del estado">
+        {/* Primero las cifras del estado (lo que se mira al pasar por el mapa); debajo, lo elegido. */}
+        {enFicha ? (
+          <FichaEstado estado={enFicha} universidades={universidades} />
+        ) : (
+          <>
+            <h2 className="ficha-estado-titulo">Pasa por un estado del mapa</h2>
+            <p className="flujo-nota">Aquí verás cuántas universidades tiene, cuánto cuestan y cuáles son las mejores.</p>
+          </>
+        )}
         {marcados.length > 0 && (
           <div className="flujo-marcados">
             <p className="flujo-marcados-titulo">
@@ -495,14 +504,6 @@ function PasoDonde({ estados, setEstados, excluidos, setExcluidos, conteo, unive
               ))}
             </div>
           </div>
-        )}
-        {enFicha ? (
-          <FichaEstado estado={enFicha} universidades={universidades} />
-        ) : (
-          <>
-            <h2 className="ficha-estado-titulo">Pasa por un estado del mapa</h2>
-            <p className="flujo-nota">Aquí verás cuántas universidades tiene, cuánto cuestan y cuáles son las mejores.</p>
-          </>
         )}
       </aside>
     </div>

@@ -148,6 +148,33 @@ export const MapaCuadritos = memo(function MapaCuadritos({
       grilla.removeEventListener('touchcancel', terminar);
     };
   }, []);
+  /**
+   * El estado bajo el mouse según el lugar *original* de cada cuadrito. El que tiene el mouse se
+   * agranda y tapa un poco a sus vecinos: si se miraba qué elemento quedaba debajo, en el borde
+   * entre dos (Ohio y Virginia Occidental) cada uno, al agrandarse, le quitaba el mouse al otro y
+   * parpadeaban los dos. offsetLeft/Top no cambian con la escala. En el espacio entre cuadritos
+   * da null y se queda el último, así la ficha no salta al cruzar el hueco.
+   */
+  const estadoBajo = (x: number, y: number): string | null => {
+    const grilla = grillaRef.current;
+    if (!grilla) return null;
+    const r = grilla.getBoundingClientRect();
+    const px = x - r.left - grilla.clientLeft;
+    const py = y - r.top - grilla.clientTop;
+    for (const [st, el] of botones.current) {
+      if (px >= el.offsetLeft && px < el.offsetLeft + el.offsetWidth && py >= el.offsetTop && py < el.offsetTop + el.offsetHeight) return st;
+    }
+    return null;
+  };
+  const alMoverMouse = (e: PointerEvent<HTMLDivElement>) => {
+    // Solo con mouse de verdad: en pantallas táctiles el "hover" llegaba junto con el toque y
+    // cambiaba lo que se veía justo en ese momento.
+    if (e.pointerType !== 'mouse') return;
+    const st = estadoBajo(e.clientX, e.clientY);
+    if (!st) return;
+    if (st !== encima) setEncima(st);
+    pintar(st);
+  };
   const alApretar = (e: PointerEvent<HTMLButtonElement>, st: string) => {
     ignorarClic.current = false;
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
@@ -202,7 +229,7 @@ export const MapaCuadritos = memo(function MapaCuadritos({
         </div>
       )}
       <div ref={grillaRef} className="cuadritos-grilla" role="group" aria-label="Mapa de estados. Usa las flechas para moverte."
-        onPointerLeave={() => setEncima(null)}>
+        onPointerMove={alMoverMouse} onPointerLeave={() => setEncima(null)}>
         {CUADRITOS.map(([st, col, fila]) => {
           const n = conteo[st] ?? 0;
           const elegido = elegidos.has(st);
@@ -218,10 +245,9 @@ export const MapaCuadritos = memo(function MapaCuadritos({
               tabIndex={st === tabulable ? 0 : -1}
               aria-pressed={elegido}
               aria-label={`${NOMBRES_ESTADOS[st] ?? st}, ${n.toLocaleString('en-US')} universidades${elegido && excluir ? ', descartado' : ''}`}
-              // Solo con mouse de verdad: en pantallas táctiles el "hover" llegaba junto con el
-              // toque y cambiaba lo que se veía justo en ese momento.
-              onPointerEnter={e => { if (e.pointerType === 'mouse') { setEncima(st); pintar(st); } }}
-              onPointerDown={e => alApretar(e, st)}
+              // Al apretar, cuenta el estado bajo el mouse (su lugar original), no el cuadrito
+              // agrandado del vecino que pueda estar encima de ese borde.
+              onPointerDown={e => alApretar(e, e.pointerType === 'mouse' ? estadoBajo(e.clientX, e.clientY) ?? st : st)}
               onFocus={e => { setTabulable(st); if (e.currentTarget.matches(':focus-visible')) setEncima(st); }}
               onBlur={() => setEncima(null)}
               onKeyDown={e => alTeclear(e, st)}

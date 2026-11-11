@@ -8,6 +8,7 @@ import { alcanzable, clasificar, rangoSAT } from '../utils/nivelSAT';
 import type { Nivel } from '../utils/nivelSAT';
 import { EtiquetaNivel } from './EtiquetaNivel';
 import { precargarFoto } from '../utils/fotos';
+import { ORDEN_SALARIO_CARRERA } from '../utils/filtrosURL';
 
 interface Props {
   universidadesFiltradas: Universidad[];
@@ -136,9 +137,9 @@ const FilaUniversidad = memo(function FilaUniversidad({
             </span>
             <span className="dato-etiqueta">costo al año</span>
           </span>
-          {/* Con una carrera elegida, lo que ganan sus egresados aquí (un dato más, no el orden). */}
+          {/* Con una carrera elegida, lo que ganan sus egresados aquí (resaltado si se ordena por eso). */}
           {carrera && carrera.salario != null && (
-            <span className="dato" title={`Salario mediano a los 4 años de graduarse (College Scorecard). Carreras: ${carrera.nombreCompleto}`}>
+            <span className={`dato${ordenarPor === ORDEN_SALARIO_CARRERA ? ' dato-orden' : ''}`} title={`Salario mediano a los 4 años de graduarse (College Scorecard). Carreras: ${carrera.nombreCompleto}`}>
               <span className="dato-valor numero">{formatDinero(carrera.salario)}</span>
               <span className="dato-etiqueta">{carrera.etiqueta}</span>
             </span>
@@ -207,7 +208,12 @@ export function ListaUniversidades({
 }: Props) {
   const [porPagina, setPorPagina] = useState<number>(50);
   const [pagina, setPagina] = useState<number>(1);
-  const ordenActual = ORDENES.find(o => o.valor === ordenarPor);
+  // Con carreras elegidas se puede ordenar por lo que ganan sus egresados en cada universidad.
+  // Es una opción que el estudiante elige, nunca el orden por defecto (no es el criterio de Educa).
+  const ordenes = carrera
+    ? [...ORDENES.slice(0, -1), { valor: ORDEN_SALARIO_CARRERA, texto: 'Salario de tu carrera', direccion: 'desc' as const }, ...ORDENES.slice(-1)]
+    : ORDENES;
+  const ordenActual = ordenes.find(o => o.valor === ordenarPor);
 
   const totalPaginas = Math.max(1, Math.ceil(universidadesOrdenadas.length / porPagina));
 
@@ -249,11 +255,11 @@ export function ListaUniversidades({
             <select id="ordenar-por" value={ordenarPor} onChange={(e) => {
               // Al elegir un criterio, la dirección natural: la matrícula más barata primero, el
               // salario más alto primero… Después se puede invertir con el botón.
-              const criterio = ORDENES.find(o => o.valor === e.target.value);
+              const criterio = ordenes.find(o => o.valor === e.target.value);
               setOrdenarPor(e.target.value);
               if (criterio?.direccion) setOrdenDireccion(criterio.direccion);
             }}>
-              {ORDENES.map(o => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
+              {ordenes.map(o => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
             </select>
             {ordenActual?.direccion && (
               <button

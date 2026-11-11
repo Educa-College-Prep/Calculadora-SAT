@@ -67,7 +67,11 @@ const URL_A_NIVEL = new Map<string, Nivel>(
   (Object.entries(NIVEL_A_URL) as [Nivel, string][]).map(([nivel, token]) => [token, nivel])
 );
 
+/** Orden por el salario de las carreras elegidas (solo existe con carreras elegidas). */
+export const ORDEN_SALARIO_CARRERA = 'SALARIO_CARRERA';
+
 const ORDEN_A_URL: Record<string, string> = {
+  [ORDEN_SALARIO_CARRERA]: 'salario-carrera',
   ADM_RATE: 'admision',
   SAT_AVG: 'sat',
   COSTO_ANUAL: 'costo',

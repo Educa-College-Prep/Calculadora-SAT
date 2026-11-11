@@ -7,7 +7,7 @@ import { Buscador } from './components/Buscador';
 import { Filtros } from './components/Filtros';
 import { tipoControl } from './utils/tipoControl';
 import { calcularCostoVida } from './utils/costos';
-import { leerFiltrosDeURL, escribirFiltrosEnURL, PRECIO_MAXIMO_SLIDER } from './utils/filtrosURL';
+import { leerFiltrosDeURL, escribirFiltrosEnURL, PRECIO_MAXIMO_SLIDER, ORDEN_SALARIO_CARRERA } from './utils/filtrosURL';
 import type { FiltrosURL } from './utils/filtrosURL';
 import { posicionUSNews } from './data/rankingUSNews';
 import { useMiLista, claveUniversidad, publicarCantidadMiLista } from './utils/useMiLista';
@@ -491,6 +491,14 @@ export default function App() {
       const diferencia = sinDato(a) - sinDato(b);
       if (diferencia !== 0) return diferencia;
 
+      // Por el salario de la carrera elegida: las que no lo publican, al final. Sin carreras
+      // elegidas (las quitó después de elegir este orden) vale el orden por defecto.
+      if (ordenarPor === ORDEN_SALARIO_CARRERA) {
+        if (filtros.carreras.length === 0) return porRanking(a, b);
+        const sa = salarioCarrera(a), sb = salarioCarrera(b);
+        if (sa == null || sb == null) return sa == null && sb == null ? porRanking(a, b) : sa == null ? 1 : -1;
+        return (ordenDireccion === 'asc' ? sa - sb : sb - sa) || porRanking(a, b);
+      }
       if (ordenarPor === 'ninguno') {
         // Buscando un nombre, manda la relevancia (MIT antes que Smith College).
         return posicion ? (posicion.get(a._id ?? -1) ?? 0) - (posicion.get(b._id ?? -1) ?? 0) : porRanking(a, b);
@@ -505,7 +513,7 @@ export default function App() {
       }
       return ordenDireccion === 'asc' ? Number(valA) - Number(valB) : Number(valB) - Number(valA);
     });
-  }, [universidadesFiltradas, faltantesPorId, ordenarPor, ordenDireccion, resultadoBusqueda]);
+  }, [universidadesFiltradas, faltantesPorId, ordenarPor, ordenDireccion, resultadoBusqueda, filtros.carreras.length, salarioCarrera]);
 
   // Lo elegido en "¿Dónde?" como lista: varios estados, uno solo (con su ciudad) o ninguno.
   const seleccionEstados = useMemo(
@@ -1000,7 +1008,8 @@ export default function App() {
                   universidadesFiltradas={universidadesFiltradas} universidadesOrdenadas={universidadesOrdenadas}
                   faltantesPorId={faltantesPorId}
                   muyPorEncima={muyPorEncima} onVerMuyPorEncima={verMuyPorEncima}
-                  ordenarPor={ordenarPor} setOrdenarPor={setOrdenarPor}
+                  // Si quitó las carreras, el orden por su salario ya no existe: se ve el de por defecto.
+                  ordenarPor={ordenarPor === ORDEN_SALARIO_CARRERA && filtros.carreras.length === 0 ? 'ninguno' : ordenarPor} setOrdenarPor={setOrdenarPor}
                   ordenDireccion={ordenDireccion} setOrdenDireccion={setOrdenDireccion}
                   onSeleccionar={seleccionarUniversidad}
                   guardadas={miLista.guardadas} onAlternarGuardada={miLista.alternar}

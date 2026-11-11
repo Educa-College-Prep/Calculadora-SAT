@@ -3164,7 +3164,7 @@ html { scroll-padding-top: calc(var(--alto-barra, 0px) + var(--alto-niveles, 0px
 .flujo-chip-activo { background: var(--resaltador); border-color: var(--resaltador); }
 .flujo-chip-excluido { color: #8f2219; background: #fdecea; border-color: #f2b8b1; }
 .flujo-chip-excluido.flujo-chip-activo { color: #fff; background: #c8382c; border-color: #c8382c; }
-.flujo-marcados { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--linea); }
+.flujo-marcados { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--linea); }
 .flujo-marcados-titulo { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; color: var(--grafito-suave); white-space: nowrap; }
 .flujo-marcados-titulo .boton-enlace { font-size: 13px; }
 
@@ -3252,7 +3252,8 @@ html:has(.flujo) { scroll-padding-bottom: 120px; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 /* Sin seleccionar texto al arrastrar el mouse para marcar varios estados. */
-.cuadritos-grilla { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 6px; user-select: none; -webkit-user-select: none; }
+/* Posicionada: los cuadritos miden su lugar respecto de ella (ver estadoBajo en MapaCuadritos). */
+.cuadritos-grilla { position: relative; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 6px; user-select: none; -webkit-user-select: none; }
 .cuadrito {
   position: relative; aspect-ratio: 1; min-width: 0; padding: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -3656,7 +3657,13 @@ html:has(.paso-burbuja-fondo) { overflow: hidden; }
   overflow: hidden;
   animation: paso-burbuja-entra var(--duration-fast, 200ms) var(--ease-smooth-out, ease-out);
 }
-.paso-burbuja-ancha { width: min(1080px, 100%); }
+.paso-burbuja-ancha {
+  width: min(1080px, 100%);
+  /* Alto fijo (no "hasta"): la ficha del estado cambia de alto al pasar el mouse por el mapa, y
+     con la burbuja centrada eso la recentraba y movía el mapa bajo el mouse: entre Ohio y
+     Virginia Occidental el mouse quedaba sobre uno, luego sobre el otro, y parpadeaban. */
+  height: min(860px, calc(100dvh - 48px));
+}
 /* Cabecera, cuerpo que se desplaza y pie: el marco queda fijo y solo se mueve el contenido. */
 .paso-burbuja-cabeza {
   position: relative; flex: none;
