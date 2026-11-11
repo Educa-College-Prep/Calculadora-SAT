@@ -7,6 +7,7 @@ import { posicionUSNews, textoPuesto, ayudaPuesto, nivelRanking } from '../data/
 import { alcanzable, clasificar, rangoSAT } from '../utils/nivelSAT';
 import type { Nivel } from '../utils/nivelSAT';
 import { EtiquetaNivel } from './EtiquetaNivel';
+import { precargarFoto } from '../utils/fotos';
 
 interface Props {
   universidadesFiltradas: Universidad[];
@@ -89,6 +90,9 @@ const FilaUniversidad = memo(function FilaUniversidad({
         type="button"
         className="fila-boton"
         onClick={() => onSeleccionar(uni)}
+        // La foto de la ficha empieza a bajar al tocar (o al pasar el mouse), antes del clic.
+        onPointerDown={() => precargarFoto(uni)}
+        onPointerEnter={e => { if (e.pointerType === 'mouse') precargarFoto(uni); }}
         title={incompleta ? `No se pudo evaluar con los filtros activos: ${faltantes!.join(', ')}` : undefined}
       >
         <span className="fila-identidad">

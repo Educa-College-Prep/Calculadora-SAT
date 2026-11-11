@@ -47,11 +47,6 @@ interface Props {
   /** Eligió "Más de $80,000" (sin tope, como "Aún no sé", pero es una respuesta). */
   masDeTope: boolean;
   setMasDeTope: (valor: boolean) => void;
-  /**
-   * Si llegó a este paso tocando una respuesta en los resultados: vuelve directo a ellos, sin
-   * tener que pasar por los pasos que siguen. null = recorrido normal desde el inicio.
-   */
-  volverAResultados: (() => void) | null;
   satTotal: number;
   setSatTotal: (total: number) => void;
   satNoRendido: boolean;
@@ -98,10 +93,8 @@ function useNumeroAnimado(valor: number): number {
  * saltar directo a los resultados. El buscador de universidades vive en la barra de arriba.
  */
 export function FlujoPasos(props: Props) {
-  const { paso, setPaso, onTerminar, universidades, encajan, conCarrera, conteoEstados, sugerencia,
-    carreras, setCarreras, archivoCarreras, estados, setEstados, excluidos, setExcluidos,
-    precio, setPrecio, masDeTope, setMasDeTope, volverAResultados, satTotal, setSatTotal, satNoRendido, setSatNoRendido,
-    exigirSAT, setExigirSAT, conteoPolitica } = props;
+  const { paso, setPaso, onTerminar, universidades, encajan, conCarrera, sugerencia,
+    carreras, archivoCarreras, estados, excluidos, precio, masDeTope, satTotal, satNoRendido, exigirSAT } = props;
 
   const siguiente = () => (paso < 4 ? setPaso(paso + 1) : onTerminar());
   // "Saltar" solo cuando el paso no tiene respuesta: con algo elegido hacía lo mismo que Siguiente
@@ -168,16 +161,7 @@ export function FlujoPasos(props: Props) {
 
       {/* La key hace que cada paso entre con su animación (CSS: .flujo-paso-adelante / -atras). */}
       <div key={paso} className={`in flujo-cuerpo flujo-paso-${direccion}`}>
-        {paso === 1 && <PasoCarrera carreras={carreras} setCarreras={setCarreras} archivoCarreras={archivoCarreras} />}
-        {paso === 2 && (
-          <PasoDonde estados={estados} setEstados={setEstados} excluidos={excluidos} setExcluidos={setExcluidos}
-            conteo={conteoEstados} universidades={universidades} />
-        )}
-        {paso === 3 && <PasoPresupuesto precio={precio} setPrecio={setPrecio} masDeTope={masDeTope} setMasDeTope={setMasDeTope} universidades={universidades} />}
-        {paso === 4 && (
-          <PasoSAT satTotal={satTotal} setSatTotal={setSatTotal} satNoRendido={satNoRendido} setSatNoRendido={setSatNoRendido}
-            exigirSAT={exigirSAT} setExigirSAT={setExigirSAT} conteoPolitica={conteoPolitica} />
-        )}
+        <ContenidoPaso {...props} />
       </div>
 
       {/* Fija abajo, como el total de un carrito: siempre a la vista y junto al botón de avanzar. */}
@@ -205,22 +189,6 @@ export function FlujoPasos(props: Props) {
           </div>
           {/* Atrás y Saltar son píldoras grises del mismo alto que Siguiente, en la misma fila: en
               celular "Saltar" quedaba en otra línea, debajo, y no se veía. */}
-          {/* Editando una respuesta desde los resultados: el botón principal vuelve a ellos (con lo
-              cambiado ya aplicado) y "Siguiente" queda en gris, por si quiere revisar los demás pasos.
-              Antes había que tocar Siguiente hasta el paso 4 para volver. */}
-          {volverAResultados ? (
-            <div className="flujo-botones">
-              {paso < 4 && (
-                <button type="button" className="flujo-boton-gris" onClick={siguiente}>
-                  Siguiente<span className="flujo-saltar-largo"> paso</span>
-                </button>
-              )}
-              <button type="button" className="boton-sol" onClick={volverAResultados}>
-                Ver resultados
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-              </button>
-            </div>
-          ) : (
           <div className="flujo-botones">
             {paso > 1 && (
               <button type="button" className="flujo-boton-gris" onClick={() => setPaso(paso - 1)}>
@@ -244,7 +212,80 @@ export function FlujoPasos(props: Props) {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </button>
           </div>
-          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Lo que necesita cada paso para dibujarse (sin la barra de abajo ni el recorrido). */
+type PropsContenido = Pick<Props, 'paso' | 'universidades' | 'conteoEstados' | 'carreras' | 'setCarreras' | 'archivoCarreras'
+  | 'estados' | 'setEstados' | 'excluidos' | 'setExcluidos' | 'precio' | 'setPrecio' | 'masDeTope' | 'setMasDeTope'
+  | 'satTotal' | 'setSatTotal' | 'satNoRendido' | 'setSatNoRendido' | 'exigirSAT' | 'setExigirSAT' | 'conteoPolitica'>;
+
+/** La pregunta de un paso: la usan los pasos y la burbuja de los resultados. */
+function ContenidoPaso(p: PropsContenido) {
+  return (
+    <>
+      {p.paso === 1 && <PasoCarrera carreras={p.carreras} setCarreras={p.setCarreras} archivoCarreras={p.archivoCarreras} />}
+      {p.paso === 2 && (
+        <PasoDonde estados={p.estados} setEstados={p.setEstados} excluidos={p.excluidos} setExcluidos={p.setExcluidos}
+          conteo={p.conteoEstados} universidades={p.universidades} />
+      )}
+      {p.paso === 3 && (
+        <PasoPresupuesto precio={p.precio} setPrecio={p.setPrecio} masDeTope={p.masDeTope} setMasDeTope={p.setMasDeTope}
+          universidades={p.universidades} />
+      )}
+      {p.paso === 4 && (
+        <PasoSAT satTotal={p.satTotal} setSatTotal={p.setSatTotal} satNoRendido={p.satNoRendido} setSatNoRendido={p.setSatNoRendido}
+          exigirSAT={p.exigirSAT} setExigirSAT={p.setExigirSAT} conteoPolitica={p.conteoPolitica} />
+      )}
+    </>
+  );
+}
+
+/**
+ * Cambiar una respuesta sin salir de los resultados: el paso se abre en una burbuja encima de la
+ * lista (en celular, una hoja que sube desde abajo). Los cambios se aplican en vivo, abajo se ve
+ * cuántas quedan, y se cierra con "Listo", tocando fuera, con Escape o con el "atrás" del celular
+ * (App la abre como una entrada del historial). Antes llevaba de vuelta a los pasos y había que
+ * volver a pasar por ellos.
+ */
+export function PasoEnBurbuja(props: PropsContenido & { encajan: number; onCerrar: () => void }) {
+  const { paso, encajan, onCerrar, universidades } = props;
+  const encajanAnimado = useNumeroAnimado(encajan);
+
+  // Al abrir, el foco va a la pregunta (el lector de pantalla la anuncia); al cerrar, se devuelve
+  // a lo que lo tenía antes (el chip que se tocó).
+  useEffect(() => {
+    const antes = document.activeElement as HTMLElement | null;
+    document.getElementById('paso-titulo')?.focus({ preventScroll: true });
+    return () => antes?.focus?.({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    const alEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') onCerrar(); };
+    document.addEventListener('keydown', alEscape);
+    return () => document.removeEventListener('keydown', alEscape);
+  }, [onCerrar]);
+
+  return (
+    // Tocar el fondo (fuera de la burbuja) la cierra; los toques dentro no llegan al fondo.
+    <div className="paso-burbuja-fondo" onClick={e => { if (e.target === e.currentTarget) onCerrar(); }}>
+      <div className={`paso-burbuja${paso === 2 ? ' paso-burbuja-ancha' : ''}`} role="dialog" aria-modal="true" aria-labelledby="paso-titulo">
+        <button type="button" className="paso-burbuja-cerrar" onClick={onCerrar} aria-label="Cerrar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
+        </button>
+        <div className="paso-burbuja-cuerpo">
+          <ContenidoPaso {...props} />
+        </div>
+        <div className="paso-burbuja-pie">
+          <p className="flujo-cuenta" aria-hidden="true">
+            <span className="flujo-cuenta-etiqueta">Encajan</span>
+            <strong className="flujo-cuenta-numero numero">{encajanAnimado.toLocaleString('en-US')}</strong>
+            <span className="flujo-cuenta-de">de {universidades.length.toLocaleString('en-US')}</span>
+          </p>
+          <p className="visualmente-oculto" aria-live="polite">Encajan {encajan.toLocaleString('en-US')} universidades.</p>
+          <button type="button" className="boton-sol" onClick={onCerrar}>Listo</button>
         </div>
       </div>
     </div>
@@ -404,11 +445,6 @@ function PasoDonde({ estados, setEstados, excluidos, setExcluidos, conteo, unive
             <button type="button" aria-pressed={excluir} onClick={() => cambiarModo('excluir')}>Dónde no quiero</button>
           </div>
         </div>
-        <p className="flujo-subtitulo">
-          {excluir
-            ? 'Marca los que descartas: verás todos los demás.'
-            : 'Marca los estados que te interesan, todos los que quieras. Si te da igual, salta este paso.'}
-        </p>
         <MapaCuadritos conteo={conteo} seleccion={marcados} foco={enFicha} onCambiar={cambiar} onEncima={setEncima}
           modo={modo} calor temblando={temblando} />
         <div className="flujo-donde-lista">

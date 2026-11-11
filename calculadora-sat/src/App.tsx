@@ -13,7 +13,8 @@ import { posicionUSNews } from './data/rankingUSNews';
 import { useMiLista, claveUniversidad, publicarCantidadMiLista } from './utils/useMiLista';
 import type { TipoControl } from './utils/tipoControl';
 import { ListaUniversidades } from './components/ListaUniversidades';
-import { FlujoPasos } from './components/FlujoPasos';
+import { FlujoPasos, PasoEnBurbuja } from './components/FlujoPasos';
+import { precargarListaFotos } from './utils/fotos';
 import { CARRERAS_COMUNES, TITULOS_PASOS } from './data/pasos';
 import { BurbujaMapa } from './components/BurbujaMapa';
 import { useArchivoCarreras, nombreCarrera } from './utils/salariosCarreras';
@@ -92,8 +93,8 @@ export default function App() {
   const [precioMaximo, setPrecioMaximo] = useState<number>(inicial.precio);
   /** En el paso 3 eligió "Más de $80,000": sin tope (como "Aún no sé"), pero el chip lo dice. */
   const [masDeTope, setMasDeTope] = useState(false);
-  /** Entró a un paso tocando una respuesta en los resultados: el paso ofrece volver directo a ellos. */
-  const [editandoDesdeResultados, setEditandoDesdeResultados] = useState(false);
+  /** El paso que se está cambiando en una burbuja encima de los resultados (null = ninguno). */
+  const [pasoEnBurbuja, setPasoEnBurbuja] = useState<number | null>(null);
   /**
    * Al volver de una edición con "atrás", la entrada de los resultados tiene en la URL los filtros
    * de antes: se reescribe con los de ahora (cambiar este número vuelve a correr el efecto que la escribe).
@@ -646,29 +647,25 @@ export default function App() {
   /** Pasar de un paso a otro (o a los resultados) empieza arriba de la página. */
   const irAPaso = useCallback((n: number) => {
     setPaso(n);
-    // Al llegar a los resultados se termina la edición: la próxima vez que entre a un paso por el
-    // inicio (no por una respuesta) es el recorrido normal, con Siguiente.
-    if (n > 4) setEditandoDesdeResultados(false);
     window.scrollTo(0, 0);
   }, []);
   /**
-   * Tocar una respuesta en los resultados: lleva a su paso, con "Ver resultados" para volver. Es
-   * una entrada del historial, así el "atrás" del celular (o del navegador) también vuelve a los
-   * resultados en vez de salir de la web.
+   * Tocar una respuesta en los resultados: abre su paso en una burbuja encima de la lista. Es una
+   * entrada del historial, así el "atrás" del celular (o del navegador) la cierra en vez de salir
+   * de la web.
    */
   const editarPaso = useCallback((n: number) => {
     window.history.pushState({ editandoPaso: n }, '');
-    setEditandoDesdeResultados(true);
-    irAPaso(n);
-  }, [irAPaso]);
-  /** "Ver resultados" mientras edita: lo mismo que el "atrás", para no dejar la entrada colgada. */
-  const terminarEdicion = useCallback(() => {
+    setPasoEnBurbuja(n);
+  }, []);
+  /** "Listo", tocar fuera o Escape: lo mismo que el "atrás", para no dejar la entrada colgada. */
+  const cerrarPasoEnBurbuja = useCallback(() => {
     if (window.history.state?.editandoPaso != null) window.history.back();
-    else irAPaso(5);
-  }, [irAPaso]);
-  // El manejador de "atrás" se registra una vez: lee la edición en curso desde un ref.
-  const editandoRef = useRef(editandoDesdeResultados);
-  useEffect(() => { editandoRef.current = editandoDesdeResultados; }, [editandoDesdeResultados]);
+    else setPasoEnBurbuja(null);
+  }, []);
+  // El manejador de "atrás" se registra una vez: lee la burbuja abierta desde un ref.
+  const burbujaRef = useRef(pasoEnBurbuja);
+  useEffect(() => { burbujaRef.current = pasoEnBurbuja; }, [pasoEnBurbuja]);
 
   // El detalle se abre como una entrada del historial del navegador: así el botón
   // "atrás" vuelve a la lista (y "adelante" reabre la universidad) en vez de salir de la web.
@@ -729,6 +726,19 @@ export default function App() {
     window.dispatchEvent(new Event(EVENTO_VISTA));
   }, [vistaActual, universidadSeleccionada]);
 
+  // En los resultados es muy probable que abra una ficha: la lista de fotos se pide ya, cuando el
+  // navegador está libre (no compite con la lista). Es una sola vez y pocos KB comprimida.
+  useEffect(() => {
+    if (vistaActual !== 'resultados') return;
+    const pedir = () => precargarListaFotos();
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(pedir, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const espera = setTimeout(pedir, 1500);
+    return () => clearTimeout(espera);
+  }, [vistaActual]);
+
   // Un enlace compartido desde Mi lista (?lista=166683,170976, por UNITID): sus universidades se
   // suman a la lista de quien lo abre y se abre Mi lista, con un aviso para deshacerlo. El
   // parámetro se borra de la dirección, para que al recargar no se vuelvan a sumar.
@@ -763,17 +773,16 @@ export default function App() {
 
   useEffect(() => {
     const alNavegar = (e: PopStateEvent) => {
-      // "Atrás" estando en un paso que se abrió desde los resultados: vuelve a los resultados con
-      // lo que cambió en ese paso (no con los filtros viejos que guardaba esa entrada de la URL).
-      if (editandoRef.current && e.state?.editandoPaso == null) {
-        irAPaso(5);
+      // "Atrás" con la burbuja de un paso abierta: se cierra y quedan los resultados con lo que
+      // cambió (no con los filtros viejos que guardaba esa entrada de la URL).
+      if (burbujaRef.current != null && e.state?.editandoPaso == null) {
+        setPasoEnBurbuja(null);
         setReescribirURL(n => n + 1);
         return;
       }
-      // "Adelante" hacia una edición: vuelve a ese paso, con "Ver resultados".
+      // "Adelante" hacia una burbuja: se vuelve a abrir.
       if (e.state?.editandoPaso != null) {
-        setEditandoDesdeResultados(true);
-        irAPaso(e.state.editandoPaso);
+        setPasoEnBurbuja(e.state.editandoPaso);
         return;
       }
       // Los filtros también viajan en la URL: al volver atrás se reaplican tal como estaban.
@@ -797,7 +806,7 @@ export default function App() {
     };
     window.addEventListener('popstate', alNavegar);
     return () => window.removeEventListener('popstate', alNavegar);
-  }, [universidades, aplicarFiltrosURL, irAPaso]);
+  }, [universidades, aplicarFiltrosURL]);
 
   // El logo y "College Finder" de la barra llevan a la vista principal (con los filtros
   // como estaban). Desde una ficha o Mi lista es una entrada nueva: "atrás" vuelve ahí.
@@ -862,24 +871,28 @@ export default function App() {
       );
     }
 
+    // Las respuestas de los pasos y cómo cambiarlas: las usan los 4 pasos y la burbuja de un paso
+    // que se abre desde los resultados.
+    const respuestasPasos = {
+      universidades,
+      carreras, setCarreras, archivoCarreras,
+      estados: seleccionEstados, setEstados: elegirEstados,
+      excluidos: estadosExcluidos, setExcluidos: excluirEstados,
+      conteoEstados: conteoPorEstado,
+      precio: precioMaximo, setPrecio: setPrecioMaximo,
+      masDeTope, setMasDeTope,
+      satTotal: puntajeTotal,
+      setSatTotal: (total: number) => { setPuntajeMath(0); setPuntajeLectura(0); setPuntajeSoloTotal(total); },
+      satNoRendido, setSatNoRendido,
+      exigirSAT, setExigirSAT, conteoPolitica,
+    };
+
     // Los 4 pasos de "Cuéntanos de ti": quien entra por primera vez.
     if (enPasos) {
       return (
-        <FlujoPasos
+        <FlujoPasos {...respuestasPasos}
           paso={paso} setPaso={irAPaso} onTerminar={() => irAPaso(5)}
-          universidades={universidades}
-          encajan={universidadesFiltradas.length} conCarrera={conDatoCarrera}
-          carreras={carreras} setCarreras={setCarreras} archivoCarreras={archivoCarreras}
-          estados={seleccionEstados} setEstados={elegirEstados}
-          excluidos={estadosExcluidos} setExcluidos={excluirEstados}
-          conteoEstados={conteoPorEstado} sugerencia={sugerencia}
-          precio={precioMaximo} setPrecio={setPrecioMaximo}
-          masDeTope={masDeTope} setMasDeTope={setMasDeTope}
-          volverAResultados={editandoDesdeResultados ? terminarEdicion : null}
-          satTotal={puntajeTotal}
-          setSatTotal={total => { setPuntajeMath(0); setPuntajeLectura(0); setPuntajeSoloTotal(total); }}
-          satNoRendido={satNoRendido} setSatNoRendido={setSatNoRendido}
-          exigirSAT={exigirSAT} setExigirSAT={setExigirSAT} conteoPolitica={conteoPolitica}
+          encajan={universidadesFiltradas.length} conCarrera={conDatoCarrera} sugerencia={sugerencia}
         />
       );
     }
@@ -1023,6 +1036,12 @@ export default function App() {
 
         <BurbujaMapa conteo={conteoPorEstado} universidades={universidades} seleccion={seleccionEstados}
           excluidos={estadosExcluidos} onElegir={elegirEstados} onExcluir={excluirEstados} />
+
+        {/* Cambiar una respuesta sin salir de los resultados (se abre tocando su chip). */}
+        {pasoEnBurbuja != null && (
+          <PasoEnBurbuja {...respuestasPasos} paso={pasoEnBurbuja}
+            encajan={universidadesFiltradas.length} onCerrar={cerrarPasoEnBurbuja} />
+        )}
       </>
     );
   })();
