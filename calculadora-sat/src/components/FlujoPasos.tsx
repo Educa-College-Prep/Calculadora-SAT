@@ -117,7 +117,11 @@ export function FlujoPasos(props: Props) {
     if (primeraVez.current) { primeraVez.current = false; return; }
     document.getElementById('paso-titulo')?.focus({ preventScroll: true });
   }, [paso]);
-  const textoSiguiente = ['Siguiente: dónde', 'Siguiente: presupuesto', 'Siguiente: tu SAT', 'Ver mis universidades'][paso - 1];
+  // [lo que se ve siempre, lo que se agrega si hay lugar]: en celulares angostos "Siguiente:
+  // presupuesto" no cabía al lado de Atrás y Saltar, y el texto se salía de la píldora.
+  const [siguienteCorto, siguienteLargo] = ([
+    ['Siguiente', ': dónde'], ['Siguiente', ': presupuesto'], ['Siguiente', ': tu SAT'], ['Ver', ' mis universidades'],
+  ] as const)[paso - 1];
   const nombreElegidas = carreras.length
     ? [...new Set(carreras.map(c => CARRERAS_COMUNES.find(g => g.cips.includes(c))?.nombre ?? nombreCarrera(c, archivoCarreras)))].join(' o ')
     : '';
@@ -177,11 +181,28 @@ export function FlujoPasos(props: Props) {
               </p>
             )}
           </div>
+          {/* Atrás y Saltar son píldoras grises del mismo alto que Siguiente, en la misma fila: en
+              celular "Saltar" quedaba en otra línea, debajo, y no se veía. */}
           <div className="flujo-botones">
-            {paso > 1 && <button type="button" className="boton" onClick={() => setPaso(paso - 1)}>Atrás</button>}
-            {!respondido && <button type="button" className="boton-limpiar boton-limpiar-enlace flujo-saltar" onClick={siguiente}>Saltar este paso</button>}
-            <button type="button" className="boton-sol" onClick={siguiente}>
-              {textoSiguiente}
+            {paso > 1 && (
+              <button type="button" className="flujo-boton-gris" onClick={() => setPaso(paso - 1)}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+                Atrás
+              </button>
+            )}
+            {!respondido && (
+              <button type="button" className="flujo-boton-gris" onClick={siguiente}>
+                Saltar<span className="flujo-saltar-largo"> este paso</span>
+              </button>
+            )}
+            <button type="button" className="boton-sol" onClick={siguiente} aria-label={siguienteCorto + siguienteLargo}>
+              <span className="flujo-siguiente-texto">
+                {siguienteCorto}
+                {/* En el paso 4, angosto, queda "Ver universidades" (la clase cambia solo "mis"). */}
+                {paso === 4
+                  ? <><span className="flujo-siguiente-largo"> mis</span> universidades</>
+                  : <span className="flujo-siguiente-largo">{siguienteLargo}</span>}
+              </span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </button>
           </div>
@@ -233,6 +254,27 @@ function PasoCarrera({ carreras, setCarreras, archivoCarreras }: { carreras: str
     <section className="flujo-tarjeta" aria-labelledby="paso-titulo">
       <h1 id="paso-titulo" className="flujo-titulo" tabIndex={-1}>¿Qué quieres estudiar?</h1>
       <p className="flujo-subtitulo">Elige una o varias. Te mostraremos cuánto ganan sus egresados en cada universidad.</p>
+      {/* El buscador va primero: debajo de las sugerencias, en celular quedaba fuera de la pantalla
+          y parecía que solo se podía elegir entre esas seis. Lo encontrado aparece justo debajo. */}
+      <label className="flujo-campo">
+        Busca tu carrera
+        <input type="search" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Ej.: Ingeniería, Medicina, Diseño…" />
+      </label>
+      {encontradas.length > 0 && (
+        <div className="flujo-opciones">
+          {encontradas.map(cip => (
+            <button key={cip} type="button" className="flujo-pastilla" aria-pressed={carreras.includes(cip)}
+              onClick={() => setCarreras(carreras.includes(cip) ? carreras.filter(c => c !== cip) : [...carreras, cip])}>
+              {nombreCarrera(cip, archivoCarreras)}
+              <span className="flujo-pastilla-numero numero">{(porCarrera.get(cip) ?? 0).toLocaleString('en-US')}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {buscada.length >= 2 && archivoCarreras && encontradas.length === 0 && (
+        <p className="flujo-nota">No encontramos “{texto.trim()}”. Prueba con otra palabra, en español o en inglés.</p>
+      )}
+      <p className="flujo-etiqueta-sugerencias">O elige una de las más comunes</p>
       <div className="flujo-opciones">
         {CARRERAS_COMUNES.map((g, i) => (
           <button key={g.nombre} type="button" className="flujo-pastilla" aria-pressed={elegida(g.cips)} onClick={() => alternar(g.cips)}>
@@ -251,24 +293,6 @@ function PasoCarrera({ carreras, setCarreras, archivoCarreras }: { carreras: str
             </button>
           ))}
         </div>
-      )}
-      <label className="flujo-campo">
-        ¿Otra carrera? Búscala
-        <input type="search" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Ej.: Ingeniería, Medicina, Diseño…" />
-      </label>
-      {encontradas.length > 0 && (
-        <div className="flujo-opciones">
-          {encontradas.map(cip => (
-            <button key={cip} type="button" className="flujo-pastilla" aria-pressed={carreras.includes(cip)}
-              onClick={() => setCarreras(carreras.includes(cip) ? carreras.filter(c => c !== cip) : [...carreras, cip])}>
-              {nombreCarrera(cip, archivoCarreras)}
-              <span className="flujo-pastilla-numero numero">{(porCarrera.get(cip) ?? 0).toLocaleString('en-US')}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {buscada.length >= 2 && archivoCarreras && encontradas.length === 0 && (
-        <p className="flujo-nota">No encontramos “{texto.trim()}”. Prueba con otra palabra, en español o en inglés.</p>
       )}
       <div className="flujo-notas">
         <p className="flujo-nota">El número: cuántas universidades ofrecen la carrera (bachiller). Las que no lo informan se quedan, al final.</p>
@@ -343,7 +367,7 @@ function PasoDonde({ estados, setEstados, excluidos, setExcluidos, conteo, unive
         </div>
         <p className="flujo-subtitulo">
           {excluir
-            ? 'Marca los estados que descartas: te mostraremos todos los demás.'
+            ? 'Marca los que descartas: verás todos los demás.'
             : 'Marca los estados que te interesan, todos los que quieras. Si te da igual, salta este paso.'}
         </p>
         <MapaCuadritos conteo={conteo} seleccion={marcados} foco={enFicha} onCambiar={cambiar} onEncima={setEncima}
@@ -447,10 +471,12 @@ function PasoSAT({ satTotal, setSatTotal, satNoRendido, setSatNoRendido, exigirS
     <section className="flujo-tarjeta" aria-labelledby="paso-titulo">
       {/* Muchos estudiantes de Latinoamérica nunca oyeron del SAT: la "?" lo explica en corto,
           sin sacarlos del paso. */}
-      <h1 id="paso-titulo" className="flujo-titulo" tabIndex={-1}>
-        ¿Ya presentaste el SAT?{' '}
+      {/* La "?" va al lado del título y no dentro: dentro, el lector de pantalla leía el título
+          con "Más información sobre el SAT" pegado. */}
+      <div className="flujo-titulo-fila">
+        <h1 id="paso-titulo" className="flujo-titulo" tabIndex={-1}>¿Ya presentaste el SAT?</h1>
         <InfoTooltip sobre="el SAT" texto={AYUDA_SAT} />
-      </h1>
+      </div>
       <p className="flujo-subtitulo">Es un dato más: muchas universidades no lo piden.</p>
       <div className="flujo-opciones">
         <label className="flujo-caja flujo-caja-fila" data-elegida={!satNoRendido && texto !== ''}>

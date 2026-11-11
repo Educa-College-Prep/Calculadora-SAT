@@ -846,7 +846,6 @@ select {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ficha .barra-flotante { top: calc(var(--alto-barra, 0px) + var(--alto-pestanas) + 10px); }
 
 /* Foco visible: azul sobre fondos claros, amarillo sobre los oscuros. */
 .ficha a:focus-visible, .ficha button:focus-visible,
@@ -892,32 +891,6 @@ select {
 }
 .boton-enlace:hover { border-color: var(--brand); }
 
-/* Barra flotante (ficha y Mi lista): centrada debajo de la barra de Educa. Se esconde
-   deslizándose hacia arriba y aparece al subir por la página (components/BarraFlotante).
-   Va sobre la portada de la ficha, pero debajo de la barra de Educa. */
-.barra-flotante {
-  position: fixed;
-  top: calc(var(--alto-barra, 0px) + 12px);
-  left: 50%;
-  z-index: 20;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  max-width: calc(100vw - 32px);
-  padding: 8px;
-  background: var(--hoja);
-  border: 1px solid var(--linea);
-  border-radius: 999px;
-  box-shadow: 0 6px 20px rgba(17, 29, 63, 0.18);
-  transform: translate(-50%, calc(-100% - var(--alto-barra, 0px) - 24px));
-  opacity: 0;
-  transition: transform var(--duration-fast) var(--ease-smooth-out), opacity var(--duration-fast) var(--ease-smooth-out);
-}
-.barra-flotante-visible { transform: translate(-50%, 0); opacity: 1; }
-@media (prefers-reduced-motion: reduce) {
-  .barra-flotante { transition: none; }
-}
 
 /* HERO: la foto a todo el ancho es la protagonista. El texto va abajo, y solo esa franja se
    oscurece: un degradado de abajo hacia arriba que desaparece al 75% de la altura (la mitad de
@@ -1538,7 +1511,9 @@ html { scroll-behavior: smooth; }
   inset: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  /* Sin "contain": al llegar al último video, el dedo sigue bajando la página. Con contain el
+     desplazamiento quedaba atrapado en la lista y en celular parecía que la página no bajaba. */
+  overscroll-behavior: auto;
   padding: 6px;
   background: rgba(11, 16, 48, 0.35);
   border-radius: 16px;
@@ -1797,7 +1772,9 @@ html { scroll-behavior: smooth; }
      (ya no puede medirse contra la columna de al lado). */
   .videos-sala, .videos-sala-uno { grid-template-columns: minmax(0, 1fr); }
   .videos-lista { min-height: 0; }
-  .videos-lista-caja { position: static; max-height: 360px; }
+  /* En celular la lista va completa, sin scroll propio: un scroll dentro de otro hacía que el
+     dedo quedara "atrapado" en los videos y la página no bajara. */
+  .videos-lista-caja { position: static; max-height: none; overflow-y: visible; }
   .contacto { gap: 16px; }
 }
 @media (max-width: 640px) {
@@ -2257,26 +2234,6 @@ html { scroll-padding-top: calc(var(--alto-barra, 0px) + var(--alto-niveles, 0px
    Celular: ficha más compacta
    ========================================================= */
 @media (max-width: 520px) {
-  /* Barra flotante ("Comparar"): abajo, donde llega el pulgar, y en una sola
-     línea. Arriba se apilaba en dos filas y tapaba las cajas. Se esconde hacia abajo. */
-  .barra-flotante,
-  .ficha .barra-flotante {
-    top: auto;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    flex-wrap: nowrap;
-    gap: 6px;
-    padding: 6px;
-    transform: translate(-50%, calc(100% + 24px + env(safe-area-inset-bottom, 0px)));
-  }
-  .barra-flotante.barra-flotante-visible { transform: translate(-50%, 0); }
-  .barra-flotante .boton,
-  .barra-flotante .boton-guardar {
-    min-height: 38px;
-    padding: 6px 14px;
-    font-size: 14px;
-    white-space: nowrap;
-  }
-
   /* Letras más chicas: en pantalla angosta los tamaños de escritorio se veían enormes. */
   .ficha { --alto-pestanas: 48px; font-size: 15px; }
   .banda { padding-block: 32px; }
@@ -3327,11 +3284,10 @@ html:has(.flujo) { scroll-padding-bottom: 120px; }
 .cuadritos-leyenda { flex: none; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--grafito-suave); }
 .cuadritos-leyenda-barra { width: 96px; height: 8px; border-radius: 999px; background: linear-gradient(90deg, #eef1f8, color-mix(in srgb, var(--tinta) 78%, #eef1f8)); }
 
-/* "Dónde no quiero": lo descartado en rojo y tachado con una ✕; tiembla al marcarlo. */
+/* "Dónde no quiero": lo descartado en rojo, con la sigla tachada; tiembla al marcarlo. Antes era
+   una ✕ en la esquina, pero en celular (cuadritos de ~30px) tapaba parte de la sigla. */
 .cuadrito-excluido { color: #8f2219; background: #fdecea; box-shadow: inset 0 0 0 2px #c8382c; animation: cuadrito-tiembla var(--duration-medium) var(--ease-in-out); }
-.cuadrito-excluido::after {
-  content: '✕'; position: absolute; top: 3px; right: 5px; font-size: 10px; font-weight: 700; line-height: 1; color: #c8382c;
-}
+.cuadrito-excluido .cuadrito-sigla { text-decoration: line-through 2px #c8382c; }
 .cuadrito-excluido.cuadrito-encima { background: #fbd9d5; }
 .cuadritos-temblando .cuadrito { animation: cuadrito-tiembla var(--duration-medium) var(--ease-in-out); }
 @keyframes cuadrito-tiembla {
@@ -3369,12 +3325,25 @@ html:has(.flujo) { scroll-padding-bottom: 120px; }
 .resultados-titulo { margin: 0; font-size: clamp(26px, 3vw, 34px); line-height: 1.2; font-weight: 600; color: var(--tinta-fuerte); }
 .resultados-respuestas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .resultados-respuestas-etiqueta { font-size: 13px; color: var(--grafito-suave); }
+/* Cada respuesta es una píldora con dos partes: el texto (lleva a su paso para cambiarlo) y, si
+   hay algo elegido, una x que lo quita ahí mismo. Las que están en "cualquiera" van más claras. */
 .resultados-respuesta {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px;
-  font: inherit; font-size: 14px; font-weight: 500; color: var(--tinta-fuerte);
-  background: var(--tinta-fondo); border: 1px solid var(--tinta-suave); border-radius: 999px; cursor: pointer;
+  display: inline-flex; align-items: stretch; flex: none; min-height: 40px;
+  color: var(--tinta-fuerte); background: var(--hoja); border: 1px solid var(--linea); border-radius: 999px;
 }
+.resultados-respuesta-activa { background: var(--tinta-fondo); border-color: var(--tinta-suave); }
 .resultados-respuesta:hover { border-color: var(--tinta); }
+.resultados-respuesta-editar {
+  display: inline-flex; align-items: center; gap: 8px; padding: 0 14px;
+  font: inherit; font-size: 14px; font-weight: 500; color: inherit; white-space: nowrap;
+  background: none; border: 0; border-radius: 999px; cursor: pointer;
+}
+.resultados-respuesta-activa .resultados-respuesta-editar { padding-right: 4px; font-weight: 600; }
+.resultados-respuesta-quitar {
+  display: inline-flex; align-items: center; justify-content: center; width: 36px; padding: 0;
+  color: var(--tinta); background: none; border: 0; border-radius: 999px; cursor: pointer;
+}
+.resultados-respuesta-quitar:hover { color: #fff; background: var(--tinta); }
 .resultados-cabecera-lado { flex: 0 1 360px; display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
 .resultados-cabecera-lado .boton-mi-lista { margin-top: 0; align-self: flex-end; }
 /* Espacio alrededor de la caja de resultados: con padding (por dentro) y no con margin, para
@@ -3453,3 +3422,199 @@ html:has(.flujo) { scroll-padding-bottom: 120px; }
 /* El cuadrito se agranda al pasar el mouse: el globo se compensa para leerse a tamaño normal. */
 .cuadrito-encima .cuadrito-globo { font-size: 11px; }
 .cuadritos-chico .cuadrito-globo { font-size: 12px; bottom: calc(100% + 6px); }
+
+/* =========================================================
+   Mejoras de celular (11/11): toque, barra con lupa, pasos, resultados, mapa, ficha y Mi lista
+   ========================================================= */
+
+/* ---------- Al tocar ----------
+   Chrome en Android pinta un recuadro azul sobre todo lo que se toca (el "botón" del mapa se
+   veía como un cuadrado azul entero). Se quita, y en su lugar lo tocado se oscurece y se hunde
+   apenas mientras el dedo está encima, como en YouTube. Solo en pantallas táctiles. */
+html { -webkit-tap-highlight-color: transparent; }
+@media (hover: none) {
+  :where(button, a, label.flujo-caja, .segmento label) { transition: filter 0.12s ease, transform 0.12s ease; }
+  :where(button, a, label.flujo-caja, .segmento label):active { filter: brightness(0.93); }
+  :where(.boton, .boton-sol, .boton-marino, .flujo-pastilla, .flujo-caja, .flujo-boton-gris, .resultados-mas-filtros,
+    .burbuja-mapa-boton, .barra-educa-lista, .barra-educa-buscar, .boton-guardar):active { transform: scale(0.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.boton, .boton-sol, .flujo-pastilla, .flujo-caja, .flujo-boton-gris, .burbuja-mapa-boton, .barra-educa-lista):active { transform: none; }
+}
+
+/* ---------- Barra de arriba: "Comparar Mi lista" en la ficha y la lupa en celular ---------- */
+.barra-educa-lista-comparar { display: none; }
+html[data-vista='ficha'] .barra-educa-lista-comparar { display: inline; }
+html[data-vista='ficha'] .barra-educa-lista-largo { display: none; }
+.barra-educa-buscar { display: none; }
+@media (max-width: 640px) {
+  /* El buscador ya no ocupa una fila fija: la lupa lo despliega (BarraEduca) y la x lo esconde. */
+  .barra-educa-buscador { display: none; }
+  .barra-educa-buscando .barra-educa-buscador:not(:empty) {
+    display: block;
+    animation: buscador-baja var(--duration-fast, 200ms) var(--ease-smooth-out, ease-out);
+  }
+  .barra-educa-buscar {
+    display: inline-flex; flex: none; align-items: center; justify-content: center;
+    width: 44px; height: 44px; margin-left: auto; padding: 0;
+    color: var(--educa); background: var(--tinta-fondo); border: 0; border-radius: 10px; cursor: pointer;
+  }
+  .barra-educa-buscando .barra-educa-buscar { color: #fff; background: var(--educa); }
+  .barra-educa-buscar + .barra-educa-lista { margin-left: 0; }
+  /* En la ficha, "Comparar Mi lista" no cabía al lado del logo y la lupa: queda "Comparar" y el número. */
+  html[data-vista='ficha'] .barra-educa-lista-nombre { display: none; }
+}
+@keyframes buscador-baja { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .barra-educa-buscador { animation: none !important; } }
+
+/* ---------- Pasos ---------- */
+/* Las rayas de progreso quedan pegadas justo debajo de la barra de Educa (o del buscador, si
+   está desplegado: --alto-barra lo incluye), así siempre se ve en qué paso se va. */
+.flujo-arriba { position: sticky; top: var(--alto-barra, 0px); z-index: 15; }
+/* Paso 1: el título que separa el buscador de las sugerencias. */
+.flujo-etiqueta-sugerencias { margin: 0 0 -10px; font-size: 13px; font-weight: 600; color: var(--grafito-suave); }
+/* Paso 4: la "?" al lado del título, fuera del h1. */
+.flujo-titulo-fila { display: flex; align-items: center; gap: 4px; }
+/* Atrás y Saltar: píldoras grises, del mismo alto que Siguiente. */
+.flujo-boton-gris {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 0 18px;
+  font: inherit; font-size: 15px; font-weight: 600; color: var(--grafito); white-space: nowrap;
+  background: var(--papel); border: 1px solid var(--linea); border-radius: 999px; cursor: pointer;
+}
+.flujo-boton-gris:hover { color: var(--tinta-fuerte); border-color: var(--tinta-suave); }
+@media (max-width: 640px) {
+  /* Letra más chica: en celular todo se veía grande y empujaba las opciones fuera de la pantalla. */
+  .flujo-cuerpo { padding-block: 12px 16px; }
+  .flujo-tarjeta { gap: 16px; padding: 18px 16px; }
+  .flujo-titulo { font-size: 22px; }
+  .flujo-subtitulo { margin-top: -10px; font-size: 14px; }
+  .flujo-pastilla { min-height: 40px; padding: 0 14px; font-size: 14px; }
+  .flujo-caja { min-height: 64px; padding: 10px 14px; }
+  .flujo-caja-titulo { font-size: 16px; }
+  .flujo-campo input { min-height: 44px; }
+  .flujo-progreso { font-size: 13px; }
+  .flujo-arriba-in { padding-block: 8px; }
+
+  /* Barra de abajo en dos filas: arriba cuántas encajan; abajo Atrás, Saltar y Siguiente, al mismo nivel. */
+  .flujo-barra-in { gap: 8px; padding-block: 10px; }
+  .flujo-cuenta { gap: 2px 8px; }
+  .flujo-cuenta-numero { font-size: 22px; }
+  .flujo-cuenta-carrera { min-height: 24px; padding: 0 10px; font-size: 12px; }
+  .flujo-botones { width: 100%; flex-wrap: nowrap; gap: 8px; }
+  .flujo-botones .boton-sol { flex: 1 1 auto; order: 0; min-width: 0; padding-inline: 12px; font-size: 14px; white-space: nowrap; }
+  .flujo-boton-gris { padding: 0 14px; font-size: 14px; }
+  .flujo-saltar-largo { display: none; }
+  /* Si aun así no cabe, el texto se corta con "…" dentro de la píldora en vez de salirse. */
+  .flujo-siguiente-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Paso 2: lo del estado tocado va justo debajo del mapa (antes quedaba después del buscador de
+     estados y de la lista de marcados, muy abajo). Los marcados van al final de la ficha. */
+  .flujo-donde { gap: 12px; }
+  .flujo-donde-mapa { display: contents; }
+  .flujo-donde-ficha { order: 2; position: static; padding: 16px; }
+  .flujo-donde-lista { order: 3; }
+  .flujo-marcados { order: 2; padding: 14px 0 0; border-top: 1px solid var(--linea); border-bottom: 0; }
+}
+/* Celulares angostos (como los de 360px): "Siguiente" a secas y "Ver universidades". */
+@media (max-width: 420px) {
+  .flujo-siguiente-largo { display: none; }
+}
+
+/* ---------- Resultados ---------- */
+@media (max-width: 640px) {
+  /* Lo primero que se ve tienen que ser los resultados: la cabecera ocupa lo justo. Las respuestas
+     van en una sola fila que se desliza de lado (como los filtros de Airbnb), no en cinco líneas. */
+  .portada-resultados .resultados-cabecera { padding-block: 12px 10px; }
+  /* min-width: 0 para que la fila de respuestas se deslice dentro de la pantalla: sin él, la caja
+     se estiraba al ancho de todos los chips juntos y el celular alejaba toda la página. */
+  .resultados-cabecera-texto { flex-basis: 100%; min-width: 0; gap: 8px; }
+  .resultados-titulo { font-size: 21px; }
+  .resultados-respuestas-etiqueta { display: none; }
+  .resultados-respuestas {
+    flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 2px 16px;
+    scrollbar-width: none; overscroll-behavior-x: contain;
+  }
+  .resultados-respuestas::-webkit-scrollbar { display: none; }
+  .resultados-respuesta, .resultados-mas-filtros, .resultados-respuestas .boton-limpiar { flex: none; min-height: 36px; }
+  .resultados-respuesta-editar { padding-inline: 12px; font-size: 13px; }
+  .resultados-respuesta-activa .resultados-respuesta-editar { padding-right: 2px; }
+  .resultados-respuesta-quitar { width: 32px; }
+  .resultados-mas-filtros { padding: 0 14px; font-size: 13px; white-space: nowrap; }
+  .portada.portada-resultados .resultados-cuerpo { padding-top: 10px; }
+
+  /* Cabecera de la lista en una fila: cuántas a la izquierda, el orden a la derecha. */
+  .lista-cabecera { flex-wrap: nowrap; gap: 10px; padding-block: 10px; }
+  .lista-cabecera .titulo-seccion { font-size: 16px; }
+  .lista-cabecera .ayuda { font-size: 12px; }
+  .lista-toca { display: none; }
+  .orden { flex: 0 1 auto; min-width: 0; }
+  .orden .campo-etiqueta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .orden-controles select { min-height: 38px; padding-left: 12px; font-size: 14px; }
+  .orden-explicacion { display: none; }
+  .lista-aviso { margin: 8px 12px 0; padding: 8px 10px; font-size: 12px; }
+
+  /* Filas más compactas. */
+  .fila-boton { padding: 12px 14px; }
+  .fila-nombre { font-size: 16px; }
+  .fila-lugar { font-size: 13px; }
+  .dato-valor { font-size: 15px; }
+}
+
+/* ---------- Burbuja del mapa (celular) ---------- */
+@media (max-width: 640px) {
+  /* El panel, centrado y a lo ancho, y nunca más alto que lo que queda bajo la barra de Educa:
+     antes su parte de arriba quedaba detrás de la barra y no se leía. La caja ocupa todo el ancho
+     pero solo atrapa toques en sus hijos (si no, tapaba las filas de la lista). */
+  .burbuja-mapa { left: 8px; right: 8px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+  .burbuja-mapa > * { pointer-events: auto; }
+  .burbuja-mapa-panel {
+    width: 100%; box-sizing: border-box; padding: 14px 10px;
+    max-height: calc(100dvh - var(--alto-barra, 64px) - 96px);
+  }
+  .burbuja-mapa-boton { min-height: 48px; padding: 0 16px 0 12px; }
+  /* Cuadritos más grandes: casi sin espacio entre ellos, pero siguen entrando todos los estados. */
+  .burbuja-mapa-panel .cuadritos-grilla { gap: 2px; }
+  .burbuja-mapa-panel .cuadrito { border-radius: 5px; }
+  .burbuja-mapa-panel .cuadrito-sigla { font-size: 12px; }
+}
+/* Mantener el dedo apretado y arrastrar pinta los estados (MapaCuadritos): sin el menú ni la
+   selección de texto que el celular abre con un toque largo. */
+.cuadritos-grilla { -webkit-touch-callout: none; }
+
+/* ---------- Ficha (celular) ---------- */
+@media (max-width: 520px) {
+  .hero-nombre { font-size: 30px; }
+}
+
+/* ---------- Mi lista (celular) ---------- */
+.mi-lista-ver-controles { display: none; }
+@media (max-width: 640px) {
+  /* Arriba solo "Mi lista" y los íconos de compartir, PDF y vaciar, en una fila. */
+  .mi-lista-titulo-fila { flex-wrap: nowrap; align-items: center; gap: 8px; }
+  .mi-lista-titulo { font-size: 26px; }
+  .mi-lista-titulo-fila .banda-subtitulo { display: none; }
+  .mi-lista-acciones { width: auto; flex-wrap: nowrap; gap: 4px; }
+  .mi-lista-acciones .boton-enlace { flex: none; width: 42px; height: 42px; padding: 0; justify-content: center; }
+  .mi-lista-accion-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .mi-lista-cabecera { padding-bottom: 12px; }
+
+  /* Tu SAT, costos y orden: escondidos tras "Más filtros", con un resumen de lo elegido. */
+  .mi-lista-ver-controles { display: inline-flex; max-width: 100%; margin-bottom: 12px; font-size: 13px; }
+  .mi-lista-resumen-controles { min-width: 0; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; opacity: 0.85; }
+  .mi-lista-controles { display: none; }
+  .mi-lista-controles.mi-lista-controles-abiertos { display: grid; }
+
+  /* La tabla, para comparar de verdad: la columna de nombres más angosta y cada universidad de
+     ~128px, así se ven dos lado a lado (antes, una y media). */
+  .comparar-tabla { --ancho-dato: 92px; --ancho-uni: 128px; font-size: 13px; }
+  .comparar-tabla th, .comparar-tabla td { padding: 8px 10px; }
+  .comparar-tabla td, .comparar-uni { min-width: var(--ancho-uni); }
+  .comparar-tabla tbody th[scope="row"] { min-width: 0; max-width: var(--ancho-dato); font-size: 12px; }
+  .comparar-destacado th[scope="row"] { font-size: 12px; }
+  .comparar-destacado td { font-size: 15px; }
+  .comparar-nombre { font-size: 14px; }
+  .comparar-foto { margin-bottom: 8px; border-radius: 8px; }
+  .comparar-foto .foto-uni-iniciales { font-size: 30px; }
+  .comparar-grupo th > span { font-size: 14px; }
+}

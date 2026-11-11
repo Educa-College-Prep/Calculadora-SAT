@@ -122,7 +122,7 @@ function grupos(perfil: Perfil, puntaje: number): Grupo[] {
         {
           etiqueta: 'Tus posibilidades de entrar',
           ayuda: AYUDA_NIVELES,
-          aLoAncho: () => puntaje > 0 ? null : 'Escribe tu SAT arriba de esta tabla para ver tus posibilidades en cada una.',
+          aLoAncho: () => puntaje > 0 ? null : 'Escribe tu SAT en "Tu SAT" (arriba de la tabla; en el celular, en "Más filtros") para ver tus posibilidades en cada una.',
           // Corta ("Alta"): la fila ya dice que se habla de tus posibilidades.
           texto: (u, c) => c.nivel
             // key: al cambiar el puntaje, la etiqueta nueva entra con su animación.
@@ -284,6 +284,8 @@ export function ComparadorUniversidades({
   const [orden, setOrden] = useState<Orden>('guardado');
   // Una vez escrito el puntaje, su campo se reemplaza por el resumen; esto lo vuelve a abrir.
   const [cambiandoPuntaje, setCambiandoPuntaje] = useState(false);
+  /** Solo en celular (en escritorio el CSS los muestra siempre): los controles de la tabla, desplegados. */
+  const [verControles, setVerControles] = useState(false);
 
   // ---------- Avisos con "Deshacer" ----------
   const [aviso, setAviso] = useState<AvisoLista | null>(avisoInicial ?? null);
@@ -433,19 +435,21 @@ export function ComparadorUniversidades({
             </div>
             {n > 0 && (
               <div className="mi-lista-acciones">
-                {/* Ícono + una palabra: solo el ícono no lo reconoce todo el mundo. */}
+                {/* Ícono + una palabra: solo el ícono no lo reconoce todo el mundo. En celular queda
+                    solo el ícono, en la misma fila que el título (la palabra la sigue leyendo el
+                    lector de pantalla): así la tabla se ve antes. */}
                 <button type="button" className="boton-enlace" onClick={compartir} title="Copia el enlace de tu lista y ábrelo para compartir">
                   <span key={String(checkVisible)} className={copiado ? 'icono-cambia' : undefined} style={{ display: 'inline-flex' }}>
                     {checkVisible ? <IconoCopiado /> : <IconoCompartir />}
-                  </span>Compartir
+                  </span><span className="mi-lista-accion-texto">Compartir</span>
                 </button>
                 {/* No descarga directo: abre la ventana de imprimir, donde se elige "Guardar como PDF". */}
                 <button type="button" className="boton-enlace" onClick={() => window.print()} title="Guardar en PDF o imprimir"
                   aria-label="Guardar en PDF o imprimir">
-                  <IconoDescargar />PDF
+                  <IconoDescargar /><span className="mi-lista-accion-texto">PDF</span>
                 </button>
-                <button type="button" className="boton-enlace" onClick={vaciar}>
-                  <IconoVaciar />Vaciar
+                <button type="button" className="boton-enlace" onClick={vaciar} title="Vaciar la lista">
+                  <IconoVaciar /><span className="mi-lista-accion-texto">Vaciar</span>
                 </button>
               </div>
             )}
@@ -468,9 +472,23 @@ export function ComparadorUniversidades({
       {n > 0 && (
         <section className="banda banda-gris" aria-label="Comparación">
           <div className="in">
+            {/* En celular los controles se esconden tras "Más filtros" (como en los resultados): ocupaban
+                media pantalla y no dejaban ver la lista. El botón resume lo elegido, para no tener que abrirlo. */}
+            <button type="button" className={`resultados-mas-filtros mi-lista-ver-controles${verControles ? ' resultados-mas-filtros-abierto' : ''}`}
+              aria-expanded={verControles} aria-controls="mi-lista-controles" onClick={() => setVerControles(v => !v)}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+              {verControles ? 'Ocultar filtros' : 'Más filtros'}
+              {!verControles && (
+                <span className="mi-lista-resumen-controles">
+                  {/* "Sin SAT" a la vista: la tabla pide el puntaje, y en celular el campo está aquí dentro. */}
+                  {[puntajeSAT > 0 ? `SAT ${puntajeSAT}` : 'Sin SAT', perfil.tipo === 'internacional' ? 'Internacional' : 'Vivo en EE. UU.',
+                    ORDENES.find(o => o.id === orden)?.texto].filter(Boolean).join(' · ')}
+                </span>
+              )}
+            </button>
             {/* Puntaje, perfil y orden: cambian lo que muestra la tabla, por eso van justo encima de ella.
                 Cada control lleva su etiqueta arriba, como los campos de la hoja de filtros. */}
-            <div className="mi-lista-controles">
+            <div id="mi-lista-controles" className={`mi-lista-controles${verControles ? ' mi-lista-controles-abiertos' : ''}`}>
               {/* El puntaje sigue haciendo falta para la fila de posibilidades de la tabla. */}
               <div className="mi-lista-control mi-lista-control-puntaje">
                 <span className="mi-lista-control-etiqueta">Tu SAT</span>

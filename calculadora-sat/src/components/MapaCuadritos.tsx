@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import { NOMBRES_ESTADOS, CODIGO_ISLAS } from '../utils/estados';
 import { CUADRITOS } from '../utils/cuadritos';
@@ -89,6 +89,65 @@ export const MapaCuadritos = memo(function MapaCuadritos({
     if (p.marcar) p.seleccion.add(st); else p.seleccion.delete(st);
     onCambiar([...p.seleccion], st);
   };
+
+  // Pintar con el dedo: un toque largo (dedo quieto ~0.3 s) entra en "modo pintar" y desde ahí
+  // cada estado por el que pasa el dedo recibe lo mismo, como con el mouse. Si el dedo se mueve
+  // antes, era para desplazar la página y no se toca nada. Con eventos táctiles y no pointer:
+  // solo touchmove deja frenar el desplazamiento (preventDefault) una vez empezado el gesto.
+  const grillaRef = useRef<HTMLDivElement>(null);
+  const actual = useRef({ elegidos, seleccion, pintar });
+  useLayoutEffect(() => { actual.current = { elegidos, seleccion, pintar }; });
+  useEffect(() => {
+    const grilla = grillaRef.current;
+    if (!grilla) return;
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    let inicio: { x: number; y: number } | null = null;
+    let pintandoConDedo = false;
+    const estadoEn = (x: number, y: number) =>
+      (document.elementFromPoint(x, y)?.closest('[data-st]') as HTMLElement | null)?.dataset.st ?? null;
+    const terminar = () => {
+      clearTimeout(espera);
+      inicio = null;
+      if (pintandoConDedo) { pintandoConDedo = false; pintando.current = null; }
+    };
+    const alEmpezar = (e: TouchEvent) => {
+      if (e.touches.length !== 1) { terminar(); return; }
+      const t = e.touches[0];
+      const st = estadoEn(t.clientX, t.clientY);
+      if (!st) return;
+      inicio = { x: t.clientX, y: t.clientY };
+      espera = setTimeout(() => {
+        const { elegidos: ya, seleccion: sel, pintar: pintarAhora } = actual.current;
+        pintando.current = { marcar: !ya.has(st), seleccion: new Set(sel) };
+        pintandoConDedo = true;
+        // El clic que llega al soltar no debe deshacer lo pintado.
+        ignorarClic.current = true;
+        navigator.vibrate?.(12);
+        pintarAhora(st);
+      }, 320);
+    };
+    const alMover = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!pintandoConDedo) {
+        if (inicio && Math.hypot(t.clientX - inicio.x, t.clientY - inicio.y) > 10) { clearTimeout(espera); inicio = null; }
+        return;
+      }
+      e.preventDefault();
+      const st = estadoEn(t.clientX, t.clientY);
+      if (st) actual.current.pintar(st);
+    };
+    grilla.addEventListener('touchstart', alEmpezar, { passive: true });
+    grilla.addEventListener('touchmove', alMover, { passive: false });
+    grilla.addEventListener('touchend', terminar);
+    grilla.addEventListener('touchcancel', terminar);
+    return () => {
+      terminar();
+      grilla.removeEventListener('touchstart', alEmpezar);
+      grilla.removeEventListener('touchmove', alMover);
+      grilla.removeEventListener('touchend', terminar);
+      grilla.removeEventListener('touchcancel', terminar);
+    };
+  }, []);
   const alApretar = (e: PointerEvent<HTMLButtonElement>, st: string) => {
     ignorarClic.current = false;
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
@@ -106,7 +165,7 @@ export const MapaCuadritos = memo(function MapaCuadritos({
     : (excluir ? 'toca para descartarlo' : 'toca para elegirlo');
   const pista = encima
     ? `${(conteo[encima] ?? 0).toLocaleString('en-US')} universidades · ${accion(encima)}`
-    : conMouse ? 'Pasa el mouse, o arrastra con el clic para marcar varios' : 'Toca un estado';
+    : conMouse ? 'Pasa el mouse, o arrastra con el clic para marcar varios' : 'Toca, o mantén y arrastra para marcar varios';
 
   // Mapa de calor: la raíz cuadrada del conteo, para que los estados chicos no queden todos
   // iguales de pálidos al lado de California (~250) o Nueva York (~200). El máximo es el de lo
@@ -142,7 +201,7 @@ export const MapaCuadritos = memo(function MapaCuadritos({
           )}
         </div>
       )}
-      <div className="cuadritos-grilla" role="group" aria-label="Mapa de estados. Usa las flechas para moverte."
+      <div ref={grillaRef} className="cuadritos-grilla" role="group" aria-label="Mapa de estados. Usa las flechas para moverte."
         onPointerLeave={() => setEncima(null)}>
         {CUADRITOS.map(([st, col, fila]) => {
           const n = conteo[st] ?? 0;
@@ -153,6 +212,7 @@ export const MapaCuadritos = memo(function MapaCuadritos({
               key={st}
               ref={el => { if (el) botones.current.set(st, el); else botones.current.delete(st); }}
               type="button"
+              data-st={st}
               className={`cuadrito${elegido ? (excluir ? ' cuadrito-excluido' : ' cuadrito-elegido') : ''}${st === foco ? ' cuadrito-foco' : ''}${encima === st ? ' cuadrito-encima' : ''}${calor && n === 0 ? ' cuadrito-vacio' : ''}${calor && t > 0.55 ? ' cuadrito-oscuro' : ''}`}
               style={{ gridColumn: col + 1, gridRow: fila + 1, '--calor': t.toFixed(3) } as CSSProperties}
               tabIndex={st === tabulable ? 0 : -1}

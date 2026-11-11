@@ -230,7 +230,11 @@ export function ListaUniversidades({
           <h2 id="titulo-resultados" className="titulo-seccion">Resultados</h2>
           <p className="ayuda">
             {universidadesOrdenadas.length > 0
-              ? `Mostrando ${primerResultado}–${ultimoResultado} de ${universidadesOrdenadas.length.toLocaleString()}. Toca una universidad para ver su ficha.`
+              ? <>
+                  Mostrando {primerResultado}–{ultimoResultado} de {universidadesOrdenadas.length.toLocaleString()}.
+                  {/* En celular sobra: tocar una fila es lo natural, y cada línea arriba empuja la lista. */}
+                  <span className="lista-toca"> Toca una universidad para ver su ficha.</span>
+                </>
               : 'Sin resultados con estos filtros.'}
           </p>
         </div>

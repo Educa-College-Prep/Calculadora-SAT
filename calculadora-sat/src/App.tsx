@@ -24,7 +24,7 @@ import { alcanzable, clasificar } from './utils/nivelSAT';
 import type { Nivel } from './utils/nivelSAT';
 import { AvisoFuentes } from './components/AvisoFuentes';
 import { usePresencia } from './utils/usePresencia';
-import { EVENTO_INICIO, EVENTO_MI_LISTA, ID_BUSCADOR_BARRA } from './components/BarraEduca';
+import { EVENTO_INICIO, EVENTO_MI_LISTA, EVENTO_VISTA, ID_BUSCADOR_BARRA } from './components/BarraEduca';
 import { createPortal } from 'react-dom';
 import type { Sugerencia } from './components/FlujoPasos';
 import { PRESUPUESTOS } from './data/pasos';
@@ -681,12 +681,22 @@ export default function App() {
     if (universidades.length > 0) publicarCantidadMiLista(universidadesGuardadas.length);
   }, [universidades.length, universidadesGuardadas.length]);
 
-  // La estrella de la barra. Si ya se está en Mi lista no suma otra entrada al historial.
+  // La estrella de la barra. Si ya se está en Mi lista no suma otra entrada al historial. Ojo: al
+  // abrir una ficha desde Mi lista, viendoMiLista sigue en true debajo de la ficha; por eso también
+  // cuenta si hay una universidad abierta (si no, el botón no hacía nada desde esa ficha).
   useEffect(() => {
-    const alAbrir = () => { if (!viendoMiLista) abrirMiLista(); };
+    const alAbrir = () => { if (!viendoMiLista || universidadSeleccionada) abrirMiLista(); };
     window.addEventListener(EVENTO_MI_LISTA, alAbrir);
     return () => window.removeEventListener(EVENTO_MI_LISTA, alAbrir);
-  }, [viendoMiLista, abrirMiLista]);
+  }, [viendoMiLista, universidadSeleccionada, abrirMiLista]);
+
+  // La barra de Educa vive fuera de React (#barra): se le dice en qué vista está, para que en la
+  // ficha diga "Comparar Mi lista" (CSS con html[data-vista]) y esconda su buscador desplegado.
+  const vistaActual = universidadSeleccionada ? 'ficha' : viendoMiLista ? 'mi-lista' : enPasos ? 'pasos' : 'resultados';
+  useEffect(() => {
+    document.documentElement.dataset.vista = vistaActual;
+    window.dispatchEvent(new Event(EVENTO_VISTA));
+  }, [vistaActual, universidadSeleccionada]);
 
   // Un enlace compartido desde Mi lista (?lista=166683,170976, por UNITID): sus universidades se
   // suman a la lista de quien lo abre y se abre Mi lista, con un aviso para deshacerlo. El
@@ -776,8 +786,6 @@ export default function App() {
           onVolver={volverDelDetalle}
           guardada={miLista.guardadas.has(claveUniversidad(universidadSeleccionada))}
           onAlternarGuardada={miLista.alternar}
-          cantidadMiLista={universidadesGuardadas.length}
-          onVerMiLista={abrirMiLista}
           universidades={universidades}
           onSeleccionar={seleccionarUniversidad}
           indiceBusqueda={indiceBusqueda}
@@ -841,12 +849,25 @@ export default function App() {
     const lugar = estadosExcluidos.length > 0 ? `Todo EE. UU. menos ${nombres(estadosExcluidos)}`
       : seleccionEstados.length === 0 ? 'Todo EE. UU.'
       : nombres(seleccionEstados) + (ciudadSeleccionada !== 'todas' ? ` (${ciudadSeleccionada})` : '');
-    const respuestas = [
-      carreras.length ? nombreCarrerasElegidas : 'Cualquier carrera',
-      lugar,
-      precioMaximo < PRECIO_MAXIMO_SLIDER ? `Hasta $${precioMaximo.toLocaleString('en-US')} al año` : 'Cualquier presupuesto',
-      (puntajeTotal > 0 ? `SAT ${puntajeTotal}` : satNoRendido ? 'Aún no presento el SAT' : 'SAT: no lo diste')
-        + (exigirSAT === 'no-exige' ? ' · solo las que no lo exigen' : ''),
+    // Cada respuesta con lo que hace su "x": quitar ese filtro y volver a "cualquiera", como los
+    // filtros de Airbnb. Las que ya están en "cualquiera" no llevan x (no hay nada que quitar).
+    const lugarElegido = seleccionEstados.length > 0 || estadosExcluidos.length > 0;
+    const satElegido = puntajeTotal > 0 || satNoRendido || exigirSAT !== 'todos';
+    const respuestas: { texto: string; quitar: (() => void) | null }[] = [
+      { texto: carreras.length ? nombreCarrerasElegidas : 'Cualquier carrera', quitar: carreras.length ? () => setCarreras([]) : null },
+      { texto: lugar, quitar: lugarElegido ? () => elegirEstados([]) : null },
+      {
+        texto: precioMaximo < PRECIO_MAXIMO_SLIDER ? `Hasta $${precioMaximo.toLocaleString('en-US')} al año` : 'Cualquier presupuesto',
+        quitar: precioMaximo < PRECIO_MAXIMO_SLIDER ? () => setPrecioMaximo(PRECIO_MAXIMO_SLIDER) : null,
+      },
+      {
+        // "Sin puntaje SAT" y no "SAT: no lo diste": no le atribuye algo que no respondió.
+        texto: (puntajeTotal > 0 ? `SAT ${puntajeTotal}` : satNoRendido ? 'Aún no presento el SAT' : 'Sin puntaje SAT')
+          + (exigirSAT === 'no-exige' ? ' · solo las que no lo exigen' : ''),
+        quitar: satElegido ? () => {
+          setPuntajeMath(0); setPuntajeLectura(0); setPuntajeSoloTotal(0); setSatNoRendido(false); setExigirSAT('todos');
+        } : null,
+      },
     ];
 
     // Lo que solo se cambia en "Más filtros" (lo demás ya está en los chips de arriba).
@@ -865,12 +886,20 @@ export default function App() {
                 </h1>
                 <div className="resultados-respuestas">
                   <span className="resultados-respuestas-etiqueta">Lo que nos contaste:</span>
-                  {respuestas.map((texto, i) => (
-                    <button key={TITULOS_PASOS[i]} type="button" className="resultados-respuesta" onClick={() => irAPaso(i + 1)}
-                      aria-label={`Cambiar ${TITULOS_PASOS[i]}: ${texto}`}>
-                      {texto}
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
-                    </button>
+                  {/* Tocar el texto lleva a su paso para cambiarlo; la x lo quita sin salir de aquí. */}
+                  {respuestas.map(({ texto, quitar }, i) => (
+                    <span key={TITULOS_PASOS[i]} className={`resultados-respuesta${quitar ? ' resultados-respuesta-activa' : ''}`}>
+                      <button type="button" className="resultados-respuesta-editar" onClick={() => irAPaso(i + 1)}
+                        aria-label={`Cambiar ${TITULOS_PASOS[i]}: ${texto}`}>
+                        {texto}
+                        {!quitar && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>}
+                      </button>
+                      {quitar && (
+                        <button type="button" className="resultados-respuesta-quitar" onClick={quitar} aria-label={`Quitar ${texto}`}>
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                        </button>
+                      )}
+                    </span>
                   ))}
                   <button type="button" className={`resultados-mas-filtros${masFiltros ? ' resultados-mas-filtros-abierto' : ''}`}
                     aria-expanded={masFiltros} aria-controls="hoja-filtros" onClick={() => setMasFiltros(m => !m)}>
