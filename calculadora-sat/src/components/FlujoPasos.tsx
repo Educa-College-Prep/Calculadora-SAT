@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Universidad } from '../types';
 import type { ArchivoSalarios } from '../utils/salariosCarreras';
 import { nombreCarrera } from '../utils/salariosCarreras';
@@ -270,7 +271,9 @@ export function PasoEnBurbuja(props: PropsContenido & { encajan: number; onCerra
     return () => document.removeEventListener('keydown', alEscape);
   }, [onCerrar]);
 
-  return (
+  // Va directo en <body> (no dentro de #root): en la portada los hijos de #root tienen ancho
+  // máximo de 1280px, y el fondo oscuro debe tapar toda la pantalla, también en monitores anchos.
+  return createPortal(
     // Tocar el fondo (fuera de la burbuja) la cierra; los toques dentro no llegan al fondo.
     <div className="paso-burbuja-fondo" onClick={e => { if (e.target === e.currentTarget) onCerrar(); }}>
       <div className={`paso-burbuja${paso === 2 ? ' paso-burbuja-ancha' : ''}`} role="dialog" aria-modal="true" aria-labelledby="paso-titulo">
@@ -297,6 +300,8 @@ export function PasoEnBurbuja(props: PropsContenido & { encajan: number; onCerra
         </div>
       </div>
     </div>
+,
+    document.body,
   );
 }
 

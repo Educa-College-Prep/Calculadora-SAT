@@ -3341,6 +3341,11 @@ html:has(.flujo) { scroll-padding-bottom: 120px; }
   background: none; border: 0; border-radius: 999px; cursor: pointer;
 }
 .resultados-respuesta-activa .resultados-respuesta-editar { padding-right: 4px; font-weight: 600; }
+/* Una respuesta larga (varias carreras) no se sale de la pantalla: se corta con "…" y el texto
+   completo está en la burbuja al tocarla. */
+.resultados-respuesta { max-width: 100%; }
+.resultados-respuesta-editar { min-width: 0; }
+.resultados-respuesta-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .resultados-respuesta-quitar {
   display: inline-flex; align-items: center; justify-content: center; width: 36px; padding: 0;
   color: var(--tinta); background: none; border: 0; border-radius: 999px; cursor: pointer;
