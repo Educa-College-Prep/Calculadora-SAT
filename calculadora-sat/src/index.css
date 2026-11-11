@@ -3491,6 +3491,8 @@ html[data-vista='ficha'] .barra-educa-lista-largo { display: none; }
   .flujo-subtitulo { margin-top: -10px; font-size: 14px; }
   .flujo-pastilla { min-height: 40px; padding: 0 14px; font-size: 14px; }
   .flujo-caja { min-height: 64px; padding: 10px 14px; }
+  /* Paso 3: las 6 opciones en dos columnas (una por fila ocupaba dos pantallas). */
+  .flujo-presupuestos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .flujo-caja-titulo { font-size: 16px; }
   .flujo-campo input { min-height: 44px; }
   .flujo-progreso { font-size: 13px; }

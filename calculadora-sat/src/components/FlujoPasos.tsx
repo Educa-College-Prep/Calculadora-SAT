@@ -44,6 +44,14 @@ interface Props {
   setExcluidos: (estados: string[]) => void;
   precio: number;
   setPrecio: (precio: number) => void;
+  /** Eligió "Más de $80,000" (sin tope, como "Aún no sé", pero es una respuesta). */
+  masDeTope: boolean;
+  setMasDeTope: (valor: boolean) => void;
+  /**
+   * Si llegó a este paso tocando una respuesta en los resultados: vuelve directo a ellos, sin
+   * tener que pasar por los pasos que siguen. null = recorrido normal desde el inicio.
+   */
+  volverAResultados: (() => void) | null;
   satTotal: number;
   setSatTotal: (total: number) => void;
   satNoRendido: boolean;
@@ -92,13 +100,13 @@ function useNumeroAnimado(valor: number): number {
 export function FlujoPasos(props: Props) {
   const { paso, setPaso, onTerminar, universidades, encajan, conCarrera, conteoEstados, sugerencia,
     carreras, setCarreras, archivoCarreras, estados, setEstados, excluidos, setExcluidos,
-    precio, setPrecio, satTotal, setSatTotal, satNoRendido, setSatNoRendido,
+    precio, setPrecio, masDeTope, setMasDeTope, volverAResultados, satTotal, setSatTotal, satNoRendido, setSatNoRendido,
     exigirSAT, setExigirSAT, conteoPolitica } = props;
 
   const siguiente = () => (paso < 4 ? setPaso(paso + 1) : onTerminar());
   // "Saltar" solo cuando el paso no tiene respuesta: con algo elegido hacía lo mismo que Siguiente
   // pero conservando lo elegido, y eso engañaba.
-  const respondido = [carreras.length > 0, estados.length > 0 || excluidos.length > 0, precio < PRECIO_MAXIMO_SLIDER,
+  const respondido = [carreras.length > 0, estados.length > 0 || excluidos.length > 0, precio < PRECIO_MAXIMO_SLIDER || masDeTope,
     satTotal > 0 || satNoRendido || exigirSAT !== 'todos'][paso - 1];
 
   // Hacia dónde entra el paso nuevo: desde la derecha al avanzar, desde la izquierda al volver.
@@ -151,7 +159,7 @@ export function FlujoPasos(props: Props) {
           <PasoDonde estados={estados} setEstados={setEstados} excluidos={excluidos} setExcluidos={setExcluidos}
             conteo={conteoEstados} universidades={universidades} />
         )}
-        {paso === 3 && <PasoPresupuesto precio={precio} setPrecio={setPrecio} universidades={universidades} />}
+        {paso === 3 && <PasoPresupuesto precio={precio} setPrecio={setPrecio} masDeTope={masDeTope} setMasDeTope={setMasDeTope} universidades={universidades} />}
         {paso === 4 && (
           <PasoSAT satTotal={satTotal} setSatTotal={setSatTotal} satNoRendido={satNoRendido} setSatNoRendido={setSatNoRendido}
             exigirSAT={exigirSAT} setExigirSAT={setExigirSAT} conteoPolitica={conteoPolitica} />
@@ -183,6 +191,22 @@ export function FlujoPasos(props: Props) {
           </div>
           {/* Atrás y Saltar son píldoras grises del mismo alto que Siguiente, en la misma fila: en
               celular "Saltar" quedaba en otra línea, debajo, y no se veía. */}
+          {/* Editando una respuesta desde los resultados: el botón principal vuelve a ellos (con lo
+              cambiado ya aplicado) y "Siguiente" queda en gris, por si quiere revisar los demás pasos.
+              Antes había que tocar Siguiente hasta el paso 4 para volver. */}
+          {volverAResultados ? (
+            <div className="flujo-botones">
+              {paso < 4 && (
+                <button type="button" className="flujo-boton-gris" onClick={siguiente}>
+                  Siguiente<span className="flujo-saltar-largo"> paso</span>
+                </button>
+              )}
+              <button type="button" className="boton-sol" onClick={volverAResultados}>
+                Ver resultados
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </button>
+            </div>
+          ) : (
           <div className="flujo-botones">
             {paso > 1 && (
               <button type="button" className="flujo-boton-gris" onClick={() => setPaso(paso - 1)}>
@@ -206,6 +230,7 @@ export function FlujoPasos(props: Props) {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </button>
           </div>
+          )}
         </div>
       </div>
     </div>
@@ -424,20 +449,33 @@ function PasoDonde({ estados, setEstados, excluidos, setExcluidos, conteo, unive
 
 /* ---------------------------------------------------------------- Paso 3 */
 
-function PasoPresupuesto({ precio, setPrecio, universidades }: { precio: number; setPrecio: (p: number) => void; universidades: Universidad[] }) {
+function PasoPresupuesto({ precio, setPrecio, masDeTope, setMasDeTope, universidades }: {
+  precio: number; setPrecio: (p: number) => void; masDeTope: boolean; setMasDeTope: (v: boolean) => void; universidades: Universidad[];
+}) {
   const entran = useMemo(() => PRESUPUESTOS.map(p => universidades.filter(u => u.COSTO_ANUAL != null && u.COSTO_ANUAL <= p).length), [universidades]);
+  // La más cara, para el detalle de "Más de $80,000": así se ve que el tope real es más alto.
+  const masCara = useMemo(() => Math.max(0, ...universidades.map(u => u.COSTO_ANUAL ?? 0)), [universidades]);
+  const tope = PRESUPUESTOS[PRESUPUESTOS.length - 1];
+  const sinTope = precio >= PRECIO_MAXIMO_SLIDER;
+  const elegir = (p: number, mas = false) => { setPrecio(p); setMasDeTope(mas); };
   return (
     <section className="flujo-tarjeta" aria-labelledby="paso-titulo">
       <h1 id="paso-titulo" className="flujo-titulo" tabIndex={-1}>¿Cuánto podría pagar tu familia al año?</h1>
       <p className="flujo-subtitulo">Sin presión: lo puedes cambiar cuando quieras, y en cada ficha verás cuánta beca suelen dar.</p>
       <div className="flujo-presupuestos">
         {PRESUPUESTOS.map((p, i) => (
-          <button key={p} type="button" className="flujo-caja" aria-pressed={precio === p} onClick={() => setPrecio(p)}>
+          <button key={p} type="button" className="flujo-caja" aria-pressed={precio === p} onClick={() => elegir(p)}>
             <span className="flujo-caja-titulo">Hasta {dinero(p)}</span>
             <span className="flujo-caja-detalle">{entran[i].toLocaleString('en-US')} entran</span>
           </button>
         ))}
-        <button type="button" className="flujo-caja" aria-pressed={precio >= PRECIO_MAXIMO_SLIDER} onClick={() => setPrecio(PRECIO_MAXIMO_SLIDER)}>
+        {/* Sin esta opción, "Hasta $80,000" parecía el máximo y dejaba fuera a ~170 (MIT, Harvard,
+            Chicago…). Muestra todas, como "Aún no sé", pero cuenta como respuesta. */}
+        <button type="button" className="flujo-caja" aria-pressed={sinTope && masDeTope} onClick={() => elegir(PRECIO_MAXIMO_SLIDER, true)}>
+          <span className="flujo-caja-titulo">Más de {dinero(tope)}</span>
+          <span className="flujo-caja-detalle">Entran todas (la más cara, ~{dinero(Math.round(masCara / 1000) * 1000)})</span>
+        </button>
+        <button type="button" className="flujo-caja" aria-pressed={sinTope && !masDeTope} onClick={() => elegir(PRECIO_MAXIMO_SLIDER)}>
           <span className="flujo-caja-titulo">Aún no sé</span>
           <span className="flujo-caja-detalle">Te mostramos todas</span>
         </button>

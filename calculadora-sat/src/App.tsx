@@ -90,6 +90,10 @@ export default function App() {
   const [verEncimaDe, setVerEncimaDe] = useState(0);
   const [tiposUniversidad, setTiposUniversidad] = useState<TipoControl[]>(inicial.tipos);
   const [precioMaximo, setPrecioMaximo] = useState<number>(inicial.precio);
+  /** En el paso 3 eligió "Más de $80,000": sin tope (como "Aún no sé"), pero el chip lo dice. */
+  const [masDeTope, setMasDeTope] = useState(false);
+  /** Entró a un paso tocando una respuesta en los resultados: el paso ofrece volver directo a ellos. */
+  const [editandoDesdeResultados, setEditandoDesdeResultados] = useState(false);
 
   const miLista = useMiLista();
   const [viendoMiLista, setViendoMiLista] = useState(false);
@@ -450,6 +454,7 @@ export default function App() {
     setNivelesSAT([]);
     setTiposUniversidad([]);
     setPrecioMaximo(PRECIO_MAXIMO_SLIDER);
+    setMasDeTope(false);
   };
   const deshacerLimpiar = () => {
     if (filtrosAntes) aplicarFiltrosURL(filtrosAntes);
@@ -636,8 +641,16 @@ export default function App() {
   /** Pasar de un paso a otro (o a los resultados) empieza arriba de la página. */
   const irAPaso = useCallback((n: number) => {
     setPaso(n);
+    // Al llegar a los resultados se termina la edición: la próxima vez que entre a un paso por el
+    // inicio (no por una respuesta) es el recorrido normal, con Siguiente.
+    if (n > 4) setEditandoDesdeResultados(false);
     window.scrollTo(0, 0);
   }, []);
+  /** Tocar una respuesta en los resultados: lleva a su paso, con "Ver resultados" para volver. */
+  const editarPaso = useCallback((n: number) => {
+    setEditandoDesdeResultados(true);
+    irAPaso(n);
+  }, [irAPaso]);
 
   // El detalle se abre como una entrada del historial del navegador: así el botón
   // "atrás" vuelve a la lista (y "adelante" reabre la universidad) en vez de salir de la web.
@@ -830,6 +843,8 @@ export default function App() {
           excluidos={estadosExcluidos} setExcluidos={excluirEstados}
           conteoEstados={conteoPorEstado} sugerencia={sugerencia}
           precio={precioMaximo} setPrecio={setPrecioMaximo}
+          masDeTope={masDeTope} setMasDeTope={setMasDeTope}
+          volverAResultados={editandoDesdeResultados ? () => irAPaso(5) : null}
           satTotal={puntajeTotal}
           setSatTotal={total => { setPuntajeMath(0); setPuntajeLectura(0); setPuntajeSoloTotal(total); }}
           satNoRendido={satNoRendido} setSatNoRendido={setSatNoRendido}
@@ -857,8 +872,9 @@ export default function App() {
       { texto: carreras.length ? nombreCarrerasElegidas : 'Cualquier carrera', quitar: carreras.length ? () => setCarreras([]) : null },
       { texto: lugar, quitar: lugarElegido ? () => elegirEstados([]) : null },
       {
-        texto: precioMaximo < PRECIO_MAXIMO_SLIDER ? `Hasta $${precioMaximo.toLocaleString('en-US')} al año` : 'Cualquier presupuesto',
-        quitar: precioMaximo < PRECIO_MAXIMO_SLIDER ? () => setPrecioMaximo(PRECIO_MAXIMO_SLIDER) : null,
+        texto: precioMaximo < PRECIO_MAXIMO_SLIDER ? `Hasta $${precioMaximo.toLocaleString('en-US')} al año`
+          : masDeTope ? `Más de $${PRESUPUESTOS[PRESUPUESTOS.length - 1].toLocaleString('en-US')} al año` : 'Cualquier presupuesto',
+        quitar: precioMaximo < PRECIO_MAXIMO_SLIDER || masDeTope ? () => { setPrecioMaximo(PRECIO_MAXIMO_SLIDER); setMasDeTope(false); } : null,
       },
       {
         // "Sin puntaje SAT" y no "SAT: no lo diste": no le atribuye algo que no respondió.
@@ -889,7 +905,7 @@ export default function App() {
                   {/* Tocar el texto lleva a su paso para cambiarlo; la x lo quita sin salir de aquí. */}
                   {respuestas.map(({ texto, quitar }, i) => (
                     <span key={TITULOS_PASOS[i]} className={`resultados-respuesta${quitar ? ' resultados-respuesta-activa' : ''}`}>
-                      <button type="button" className="resultados-respuesta-editar" onClick={() => irAPaso(i + 1)}
+                      <button type="button" className="resultados-respuesta-editar" onClick={() => editarPaso(i + 1)}
                         aria-label={`Cambiar ${TITULOS_PASOS[i]}: ${texto}`}>
                         {texto}
                         {!quitar && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>}
