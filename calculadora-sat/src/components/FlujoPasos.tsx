@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Universidad } from '../types';
 import type { ArchivoSalarios } from '../utils/salariosCarreras';
 import { nombreCarrera } from '../utils/salariosCarreras';
+import { resumirNombres } from '../utils/formatters';
+import { usePerfil, esInternacional } from '../utils/perfil';
+import { soloCiudadanos } from '../data/soloCiudadanos';
+import { PreguntasPerfil } from './PreguntasPerfil';
 import { SINONIMOS_CARRERAS } from '../data/carrerasEspanol';
 import { NOMBRES_ESTADOS, OTRAS_ISLAS } from '../utils/estados';
 import { PRECIO_MAXIMO_SLIDER } from '../utils/filtrosURL';
@@ -44,6 +49,9 @@ interface Props {
   setExcluidos: (estados: string[]) => void;
   precio: number;
   setPrecio: (precio: number) => void;
+  /** Eligió "Más de $80,000" (sin tope, como "Aún no sé", pero es una respuesta). */
+  masDeTope: boolean;
+  setMasDeTope: (valor: boolean) => void;
   satTotal: number;
   setSatTotal: (total: number) => void;
   satNoRendido: boolean;
@@ -90,15 +98,13 @@ function useNumeroAnimado(valor: number): number {
  * saltar directo a los resultados. El buscador de universidades vive en la barra de arriba.
  */
 export function FlujoPasos(props: Props) {
-  const { paso, setPaso, onTerminar, universidades, encajan, conCarrera, conteoEstados, sugerencia,
-    carreras, setCarreras, archivoCarreras, estados, setEstados, excluidos, setExcluidos,
-    precio, setPrecio, satTotal, setSatTotal, satNoRendido, setSatNoRendido,
-    exigirSAT, setExigirSAT, conteoPolitica } = props;
+  const { paso, setPaso, onTerminar, universidades, encajan, conCarrera, sugerencia,
+    carreras, archivoCarreras, estados, excluidos, precio, masDeTope, satTotal, satNoRendido, exigirSAT } = props;
 
   const siguiente = () => (paso < 4 ? setPaso(paso + 1) : onTerminar());
   // "Saltar" solo cuando el paso no tiene respuesta: con algo elegido hacía lo mismo que Siguiente
   // pero conservando lo elegido, y eso engañaba.
-  const respondido = [carreras.length > 0, estados.length > 0 || excluidos.length > 0, precio < PRECIO_MAXIMO_SLIDER,
+  const respondido = [carreras.length > 0, estados.length > 0 || excluidos.length > 0, precio < PRECIO_MAXIMO_SLIDER || masDeTope,
     satTotal > 0 || satNoRendido || exigirSAT !== 'todos'][paso - 1];
 
   // Hacia dónde entra el paso nuevo: desde la derecha al avanzar, desde la izquierda al volver.
@@ -117,11 +123,27 @@ export function FlujoPasos(props: Props) {
     if (primeraVez.current) { primeraVez.current = false; return; }
     document.getElementById('paso-titulo')?.focus({ preventScroll: true });
   }, [paso]);
-  const textoSiguiente = ['Siguiente: dónde', 'Siguiente: presupuesto', 'Siguiente: tu SAT', 'Ver mis universidades'][paso - 1];
-  const nombreElegidas = carreras.length
-    ? [...new Set(carreras.map(c => CARRERAS_COMUNES.find(g => g.cips.includes(c))?.nombre ?? nombreCarrera(c, archivoCarreras)))].join(' o ')
-    : '';
+  // [lo que se ve siempre, lo que se agrega si hay lugar]: en celulares angostos "Siguiente:
+  // presupuesto" no cabía al lado de Atrás y Saltar, y el texto se salía de la píldora.
+  const [siguienteCorto, siguienteLargo] = ([
+    ['Siguiente', ': dónde'], ['Siguiente', ': presupuesto'], ['Siguiente', ': tu SAT'], ['Ver', ' mis universidades'],
+  ] as const)[paso - 1];
+  const nombreElegidas = resumirNombres([...new Set(carreras.map(c => CARRERAS_COMUNES.find(g => g.cips.includes(c))?.nombre ?? nombreCarrera(c, archivoCarreras)))]);
   const encajanAnimado = useNumeroAnimado(encajan);
+
+  // En celular la barra de abajo va fija a la pantalla (CSS): pegada al final del contenido, al
+  // cambiar de paso se iba hacia abajo y volvía. Su alto (cambia con la sugerencia o la carrera)
+  // se reserva abajo del contenido para que nunca lo tape.
+  const barraRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const barra = barraRef.current;
+    if (!barra) return;
+    const publicar = () => document.documentElement.style.setProperty('--alto-flujo-barra', `${barra.offsetHeight}px`);
+    publicar();
+    const observador = new ResizeObserver(publicar);
+    observador.observe(barra);
+    return () => observador.disconnect();
+  }, []);
 
   return (
     <div className="flujo">
@@ -142,20 +164,11 @@ export function FlujoPasos(props: Props) {
 
       {/* La key hace que cada paso entre con su animación (CSS: .flujo-paso-adelante / -atras). */}
       <div key={paso} className={`in flujo-cuerpo flujo-paso-${direccion}`}>
-        {paso === 1 && <PasoCarrera carreras={carreras} setCarreras={setCarreras} archivoCarreras={archivoCarreras} />}
-        {paso === 2 && (
-          <PasoDonde estados={estados} setEstados={setEstados} excluidos={excluidos} setExcluidos={setExcluidos}
-            conteo={conteoEstados} universidades={universidades} />
-        )}
-        {paso === 3 && <PasoPresupuesto precio={precio} setPrecio={setPrecio} universidades={universidades} />}
-        {paso === 4 && (
-          <PasoSAT satTotal={satTotal} setSatTotal={setSatTotal} satNoRendido={satNoRendido} setSatNoRendido={setSatNoRendido}
-            exigirSAT={exigirSAT} setExigirSAT={setExigirSAT} conteoPolitica={conteoPolitica} />
-        )}
+        <ContenidoPaso {...props} />
       </div>
 
       {/* Fija abajo, como el total de un carrito: siempre a la vista y junto al botón de avanzar. */}
-      <div className="flujo-barra">
+      <div className="flujo-barra" ref={barraRef}>
         <div className="in flujo-barra-in">
           <div className="flujo-cuenta-zona">
             {/* El número animado es solo visual: al lector de pantalla se le anuncia el valor final, una vez. */}
@@ -177,17 +190,120 @@ export function FlujoPasos(props: Props) {
               </p>
             )}
           </div>
+          {/* Atrás y Saltar son píldoras grises del mismo alto que Siguiente, en la misma fila: en
+              celular "Saltar" quedaba en otra línea, debajo, y no se veía. */}
           <div className="flujo-botones">
-            {paso > 1 && <button type="button" className="boton" onClick={() => setPaso(paso - 1)}>Atrás</button>}
-            {!respondido && <button type="button" className="boton-limpiar boton-limpiar-enlace flujo-saltar" onClick={siguiente}>Saltar este paso</button>}
-            <button type="button" className="boton-sol" onClick={siguiente}>
-              {textoSiguiente}
+            {paso > 1 && (
+              <button type="button" className="flujo-boton-gris" onClick={() => setPaso(paso - 1)}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+                Atrás
+              </button>
+            )}
+            {!respondido && (
+              <button type="button" className="flujo-boton-gris" onClick={siguiente}>
+                Saltar<span className="flujo-saltar-largo"> este paso</span>
+              </button>
+            )}
+            <button type="button" className="boton-sol" onClick={siguiente} aria-label={siguienteCorto + siguienteLargo}>
+              <span className="flujo-siguiente-texto">
+                {siguienteCorto}
+                {/* En el paso 4, angosto, queda "Ver universidades" (la clase cambia solo "mis"). */}
+                {paso === 4
+                  ? <><span className="flujo-siguiente-largo"> mis</span> universidades</>
+                  : <span className="flujo-siguiente-largo">{siguienteLargo}</span>}
+              </span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </button>
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/** Lo que necesita cada paso para dibujarse (sin la barra de abajo ni el recorrido). */
+type PropsContenido = Pick<Props, 'paso' | 'universidades' | 'conteoEstados' | 'carreras' | 'setCarreras' | 'archivoCarreras'
+  | 'estados' | 'setEstados' | 'excluidos' | 'setExcluidos' | 'precio' | 'setPrecio' | 'masDeTope' | 'setMasDeTope'
+  | 'satTotal' | 'setSatTotal' | 'satNoRendido' | 'setSatNoRendido' | 'exigirSAT' | 'setExigirSAT' | 'conteoPolitica'>;
+
+/** La pregunta de un paso: la usan los pasos y la burbuja de los resultados. */
+function ContenidoPaso(p: PropsContenido) {
+  return (
+    <>
+      {p.paso === 1 && <PasoCarrera carreras={p.carreras} setCarreras={p.setCarreras} archivoCarreras={p.archivoCarreras} />}
+      {p.paso === 2 && (
+        <PasoDonde estados={p.estados} setEstados={p.setEstados} excluidos={p.excluidos} setExcluidos={p.setExcluidos}
+          conteo={p.conteoEstados} universidades={p.universidades} />
+      )}
+      {p.paso === 3 && (
+        <PasoPresupuesto precio={p.precio} setPrecio={p.setPrecio} masDeTope={p.masDeTope} setMasDeTope={p.setMasDeTope}
+          universidades={p.universidades} />
+      )}
+      {p.paso === 4 && (
+        <PasoSAT satTotal={p.satTotal} setSatTotal={p.setSatTotal} satNoRendido={p.satNoRendido} setSatNoRendido={p.setSatNoRendido}
+          exigirSAT={p.exigirSAT} setExigirSAT={p.setExigirSAT} conteoPolitica={p.conteoPolitica} />
+      )}
+    </>
+  );
+}
+
+/**
+ * Cambiar una respuesta sin salir de los resultados: el paso se abre en una burbuja encima de la
+ * lista (en celular, una hoja que sube desde abajo). Los cambios se aplican en vivo, abajo se ve
+ * cuántas quedan, y se cierra con "Listo", tocando fuera, con Escape o con el "atrás" del celular
+ * (App la abre como una entrada del historial). Antes llevaba de vuelta a los pasos y había que
+ * volver a pasar por ellos.
+ */
+export function PasoEnBurbuja(props: PropsContenido & { encajan: number; onCerrar: () => void }) {
+  const { paso, encajan, onCerrar, universidades } = props;
+  /** El nombre corto de cada paso, para la cabecera de la burbuja. */
+  const NOMBRES_PASO_BURBUJA = ['Carrera', 'Dónde', 'Presupuesto', 'Tu SAT'];
+  const encajanAnimado = useNumeroAnimado(encajan);
+
+  // Al abrir, el foco va a la pregunta (el lector de pantalla la anuncia); al cerrar, se devuelve
+  // a lo que lo tenía antes (el chip que se tocó).
+  useEffect(() => {
+    const antes = document.activeElement as HTMLElement | null;
+    document.getElementById('paso-titulo')?.focus({ preventScroll: true });
+    return () => antes?.focus?.({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    const alEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') onCerrar(); };
+    document.addEventListener('keydown', alEscape);
+    return () => document.removeEventListener('keydown', alEscape);
+  }, [onCerrar]);
+
+  // Va directo en <body> (no dentro de #root): en la portada los hijos de #root tienen ancho
+  // máximo de 1280px, y el fondo oscuro debe tapar toda la pantalla, también en monitores anchos.
+  return createPortal(
+    // Tocar el fondo (fuera de la burbuja) la cierra; los toques dentro no llegan al fondo.
+    <div className="paso-burbuja-fondo" onClick={e => { if (e.target === e.currentTarget) onCerrar(); }}>
+      <div className={`paso-burbuja${paso === 2 ? ' paso-burbuja-ancha' : ''}`} role="dialog" aria-modal="true" aria-labelledby="paso-titulo">
+        {/* Cabecera fija: deja claro que es una ventana encima de los resultados (y no otra
+            página), con la x siempre a mano aunque se baje dentro del paso. */}
+        <div className="paso-burbuja-cabeza">
+          <span className="paso-burbuja-asa" aria-hidden="true" />
+          <p className="paso-burbuja-etiqueta">Cambiar tu respuesta · <strong>{NOMBRES_PASO_BURBUJA[paso - 1]}</strong></p>
+          <button type="button" className="paso-burbuja-cerrar" onClick={onCerrar} aria-label="Cerrar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+        <div className="paso-burbuja-cuerpo">
+          <ContenidoPaso {...props} />
+        </div>
+        <div className="paso-burbuja-pie">
+          <p className="flujo-cuenta" aria-hidden="true">
+            <span className="flujo-cuenta-etiqueta">Encajan</span>
+            <strong className="flujo-cuenta-numero numero">{encajanAnimado.toLocaleString('en-US')}</strong>
+            <span className="flujo-cuenta-de">de {universidades.length.toLocaleString('en-US')}</span>
+          </p>
+          <p className="visualmente-oculto" aria-live="polite">Encajan {encajan.toLocaleString('en-US')} universidades.</p>
+          <button type="button" className="boton-sol" onClick={onCerrar}>Listo</button>
+        </div>
+      </div>
+    </div>
+,
+    document.body,
   );
 }
 
@@ -233,6 +349,27 @@ function PasoCarrera({ carreras, setCarreras, archivoCarreras }: { carreras: str
     <section className="flujo-tarjeta" aria-labelledby="paso-titulo">
       <h1 id="paso-titulo" className="flujo-titulo" tabIndex={-1}>¿Qué quieres estudiar?</h1>
       <p className="flujo-subtitulo">Elige una o varias. Te mostraremos cuánto ganan sus egresados en cada universidad.</p>
+      {/* El buscador va primero: debajo de las sugerencias, en celular quedaba fuera de la pantalla
+          y parecía que solo se podía elegir entre esas seis. Lo encontrado aparece justo debajo. */}
+      <label className="flujo-campo">
+        Busca tu carrera
+        <input type="search" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Ej.: Ingeniería, Medicina, Diseño…" />
+      </label>
+      {encontradas.length > 0 && (
+        <div className="flujo-opciones">
+          {encontradas.map(cip => (
+            <button key={cip} type="button" className="flujo-pastilla" aria-pressed={carreras.includes(cip)}
+              onClick={() => setCarreras(carreras.includes(cip) ? carreras.filter(c => c !== cip) : [...carreras, cip])}>
+              {nombreCarrera(cip, archivoCarreras)}
+              <span className="flujo-pastilla-numero numero">{(porCarrera.get(cip) ?? 0).toLocaleString('en-US')}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {buscada.length >= 2 && archivoCarreras && encontradas.length === 0 && (
+        <p className="flujo-nota">No encontramos “{texto.trim()}”. Prueba con otra palabra, en español o en inglés.</p>
+      )}
+      <p className="flujo-etiqueta-sugerencias">O elige una de las más comunes</p>
       <div className="flujo-opciones">
         {CARRERAS_COMUNES.map((g, i) => (
           <button key={g.nombre} type="button" className="flujo-pastilla" aria-pressed={elegida(g.cips)} onClick={() => alternar(g.cips)}>
@@ -251,24 +388,6 @@ function PasoCarrera({ carreras, setCarreras, archivoCarreras }: { carreras: str
             </button>
           ))}
         </div>
-      )}
-      <label className="flujo-campo">
-        ¿Otra carrera? Búscala
-        <input type="search" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Ej.: Ingeniería, Medicina, Diseño…" />
-      </label>
-      {encontradas.length > 0 && (
-        <div className="flujo-opciones">
-          {encontradas.map(cip => (
-            <button key={cip} type="button" className="flujo-pastilla" aria-pressed={carreras.includes(cip)}
-              onClick={() => setCarreras(carreras.includes(cip) ? carreras.filter(c => c !== cip) : [...carreras, cip])}>
-              {nombreCarrera(cip, archivoCarreras)}
-              <span className="flujo-pastilla-numero numero">{(porCarrera.get(cip) ?? 0).toLocaleString('en-US')}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {buscada.length >= 2 && archivoCarreras && encontradas.length === 0 && (
-        <p className="flujo-nota">No encontramos “{texto.trim()}”. Prueba con otra palabra, en español o en inglés.</p>
       )}
       <div className="flujo-notas">
         <p className="flujo-nota">El número: cuántas universidades ofrecen la carrera (bachiller). Las que no lo informan se quedan, al final.</p>
@@ -341,11 +460,6 @@ function PasoDonde({ estados, setEstados, excluidos, setExcluidos, conteo, unive
             <button type="button" aria-pressed={excluir} onClick={() => cambiarModo('excluir')}>Dónde no quiero</button>
           </div>
         </div>
-        <p className="flujo-subtitulo">
-          {excluir
-            ? 'Marca los estados que descartas: te mostraremos todos los demás.'
-            : 'Marca los estados que te interesan, todos los que quieras. Si te da igual, salta este paso.'}
-        </p>
         <MapaCuadritos conteo={conteo} seleccion={marcados} foco={enFicha} onCambiar={cambiar} onEncima={setEncima}
           modo={modo} calor temblando={temblando} />
         <div className="flujo-donde-lista">
@@ -367,6 +481,15 @@ function PasoDonde({ estados, setEstados, excluidos, setExcluidos, conteo, unive
         </div>
       </div>
       <aside className="flujo-donde-ficha" aria-label="Ficha del estado">
+        {/* Primero las cifras del estado (lo que se mira al pasar por el mapa); debajo, lo elegido. */}
+        {enFicha ? (
+          <FichaEstado estado={enFicha} universidades={universidades} />
+        ) : (
+          <>
+            <h2 className="ficha-estado-titulo">Pasa por un estado del mapa</h2>
+            <p className="flujo-nota">Aquí verás cuántas universidades tiene, cuánto cuestan y cuáles son las mejores.</p>
+          </>
+        )}
         {marcados.length > 0 && (
           <div className="flujo-marcados">
             <p className="flujo-marcados-titulo">
@@ -385,14 +508,6 @@ function PasoDonde({ estados, setEstados, excluidos, setExcluidos, conteo, unive
             </div>
           </div>
         )}
-        {enFicha ? (
-          <FichaEstado estado={enFicha} universidades={universidades} />
-        ) : (
-          <>
-            <h2 className="ficha-estado-titulo">Pasa por un estado del mapa</h2>
-            <p className="flujo-nota">Aquí verás cuántas universidades tiene, cuánto cuestan y cuáles son las mejores.</p>
-          </>
-        )}
       </aside>
     </div>
   );
@@ -400,25 +515,54 @@ function PasoDonde({ estados, setEstados, excluidos, setExcluidos, conteo, unive
 
 /* ---------------------------------------------------------------- Paso 3 */
 
-function PasoPresupuesto({ precio, setPrecio, universidades }: { precio: number; setPrecio: (p: number) => void; universidades: Universidad[] }) {
-  const entran = useMemo(() => PRESUPUESTOS.map(p => universidades.filter(u => u.COSTO_ANUAL != null && u.COSTO_ANUAL <= p).length), [universidades]);
+function PasoPresupuesto({ precio, setPrecio, masDeTope, setMasDeTope, universidades }: {
+  precio: number; setPrecio: (p: number) => void; masDeTope: boolean; setMasDeTope: (v: boolean) => void; universidades: Universidad[];
+}) {
+  // Quién es: cambia el costo de las públicas de su estado (ya viene en COSTO_ANUAL, desde App) y,
+  // sin ciudadanía, quita las academias militares. Se pregunta aquí porque es donde cambia el precio.
+  const [perfil, setPerfil] = usePerfil();
+  const ocultar = perfil.estatus !== 'ciudadano';
+  const entran = useMemo(() => PRESUPUESTOS.map(p => universidades.filter(u =>
+    u.COSTO_ANUAL != null && u.COSTO_ANUAL <= p && !(ocultar && soloCiudadanos(u))).length), [universidades, ocultar]);
+  // La más cara, para el detalle de "Más de $80,000": así se ve que el tope real es más alto.
+  const masCara = useMemo(() => Math.max(0, ...universidades.map(u => u.COSTO_ANUAL ?? 0)), [universidades]);
+  const tope = PRESUPUESTOS[PRESUPUESTOS.length - 1];
+  const pagaMatriculaDelEstado = !esInternacional(perfil) && perfil.viveEnEEUU && perfil.estado != null;
+  const sinTope = precio >= PRECIO_MAXIMO_SLIDER;
+  const elegir = (p: number, mas = false) => { setPrecio(p); setMasDeTope(mas); };
   return (
     <section className="flujo-tarjeta" aria-labelledby="paso-titulo">
       <h1 id="paso-titulo" className="flujo-titulo" tabIndex={-1}>¿Cuánto podría pagar tu familia al año?</h1>
       <p className="flujo-subtitulo">Sin presión: lo puedes cambiar cuando quieras, y en cada ficha verás cuánta beca suelen dar.</p>
+      {/* Antes de los montos: de esto depende cuánto cuesta cada una para ti. */}
+      <div className="flujo-perfil">
+        <PreguntasPerfil perfil={perfil} setPerfil={setPerfil} />
+      </div>
       <div className="flujo-presupuestos">
         {PRESUPUESTOS.map((p, i) => (
-          <button key={p} type="button" className="flujo-caja" aria-pressed={precio === p} onClick={() => setPrecio(p)}>
+          <button key={p} type="button" className="flujo-caja" aria-pressed={precio === p} onClick={() => elegir(p)}>
             <span className="flujo-caja-titulo">Hasta {dinero(p)}</span>
             <span className="flujo-caja-detalle">{entran[i].toLocaleString('en-US')} entran</span>
           </button>
         ))}
-        <button type="button" className="flujo-caja" aria-pressed={precio >= PRECIO_MAXIMO_SLIDER} onClick={() => setPrecio(PRECIO_MAXIMO_SLIDER)}>
+        {/* Sin esta opción, "Hasta $80,000" parecía el máximo y dejaba fuera a ~170 (MIT, Harvard,
+            Chicago…). Muestra todas, como "Aún no sé", pero cuenta como respuesta. */}
+        <button type="button" className="flujo-caja" aria-pressed={sinTope && masDeTope} onClick={() => elegir(PRECIO_MAXIMO_SLIDER, true)}>
+          <span className="flujo-caja-titulo">Más de {dinero(tope)}</span>
+          <span className="flujo-caja-detalle">Entran todas (la más cara, ~{dinero(Math.round(masCara / 1000) * 1000)})</span>
+        </button>
+        <button type="button" className="flujo-caja" aria-pressed={sinTope && !masDeTope} onClick={() => elegir(PRECIO_MAXIMO_SLIDER)}>
           <span className="flujo-caja-titulo">Aún no sé</span>
           <span className="flujo-caja-detalle">Te mostramos todas</span>
         </button>
       </div>
-      <p className="flujo-nota">Costo al año = matrícula para quien viene de fuera del estado + costo de vida, antes de becas (College Scorecard). Las que no lo publican se quedan, al final.</p>
+      <p className="flujo-nota">
+        Costo al año = matrícula + costo de vida, antes de becas (College Scorecard).{' '}
+        {pagaMatriculaDelEstado
+          ? `En las públicas de ${NOMBRES_ESTADOS[perfil.estado!] ?? perfil.estado} usamos la matrícula del estado; en las demás, la de fuera del estado.`
+          : 'En las públicas usamos la matrícula de fuera del estado, la que pagas si no vives en ese estado.'}
+        {' '}Las que no lo publican se quedan, al final.
+      </p>
     </section>
   );
 }
@@ -447,10 +591,12 @@ function PasoSAT({ satTotal, setSatTotal, satNoRendido, setSatNoRendido, exigirS
     <section className="flujo-tarjeta" aria-labelledby="paso-titulo">
       {/* Muchos estudiantes de Latinoamérica nunca oyeron del SAT: la "?" lo explica en corto,
           sin sacarlos del paso. */}
-      <h1 id="paso-titulo" className="flujo-titulo" tabIndex={-1}>
-        ¿Ya presentaste el SAT?{' '}
+      {/* La "?" va al lado del título y no dentro: dentro, el lector de pantalla leía el título
+          con "Más información sobre el SAT" pegado. */}
+      <div className="flujo-titulo-fila">
+        <h1 id="paso-titulo" className="flujo-titulo" tabIndex={-1}>¿Ya presentaste el SAT?</h1>
         <InfoTooltip sobre="el SAT" texto={AYUDA_SAT} />
-      </h1>
+      </div>
       <p className="flujo-subtitulo">Es un dato más: muchas universidades no lo piden.</p>
       <div className="flujo-opciones">
         <label className="flujo-caja flujo-caja-fila" data-elegida={!satNoRendido && texto !== ''}>

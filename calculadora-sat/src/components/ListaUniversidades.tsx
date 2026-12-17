@@ -3,10 +3,12 @@ import type { Universidad } from '../types';
 import { formatNivel, formatDinero, formatPorcentaje, chipPoliticaSAT } from '../utils/formatters';
 import { BotonGuardar } from './BotonGuardar';
 import { claveUniversidad } from '../utils/useMiLista';
-import { posicionUSNews, textoPuesto, ayudaPuesto, nivelRanking } from '../data/rankingUSNews';
+import { posicionUSNews, textoPuesto, ayudaPuesto, nivelRanking, EDICION_USNEWS } from '../data/rankingUSNews';
 import { alcanzable, clasificar, rangoSAT } from '../utils/nivelSAT';
 import type { Nivel } from '../utils/nivelSAT';
 import { EtiquetaNivel } from './EtiquetaNivel';
+import { precargarFoto } from '../utils/fotos';
+import { ORDEN_SALARIO_CARRERA } from '../utils/filtrosURL';
 
 interface Props {
   universidadesFiltradas: Universidad[];
@@ -33,7 +35,10 @@ interface Props {
    * La carrera elegida en los pasos: cada fila muestra lo que ganan sus egresados ahí, y la lista va
    * primero con las que lo publican. Las que no la ofrecen ya se descartaron en App. null = sin carrera.
    */
-  carrera?: { nombre: string; salario: (uni: Universidad) => number | null } | null;
+  carrera?: { etiqueta: string; nombreCompleto: string; salario: (uni: Universidad) => number | null } | null;
+  /** Academias militares ocultas por no tener ciudadanía: se avisa, con un botón para cambiar la respuesta. */
+  ocultasPorCiudadania?: number;
+  onCambiarPerfil?: () => void;
 }
 
 const OPCIONES_POR_PAGINA = [25, 50, 100, 200];
@@ -78,7 +83,7 @@ const FilaUniversidad = memo(function FilaUniversidad({
   /** "Guardar" con texto mientras Mi lista está vacía: así se entiende qué hace la estrella. */
   guardarConTexto: boolean;
   /** Salario de la carrera elegida en esta universidad (null = no lo publica); undefined = sin carrera. */
-  carrera?: { nombre: string; salario: number | null };
+  carrera?: { etiqueta: string; nombreCompleto: string; salario: number | null };
 }) {
   const incompleta = !!faltantes?.length;
   const ranking = posicionUSNews(uni);
@@ -89,6 +94,9 @@ const FilaUniversidad = memo(function FilaUniversidad({
         type="button"
         className="fila-boton"
         onClick={() => onSeleccionar(uni)}
+        // La foto de la ficha empieza a bajar al tocar (o al pasar el mouse), antes del clic.
+        onPointerDown={() => precargarFoto(uni)}
+        onPointerEnter={e => { if (e.pointerType === 'mouse') precargarFoto(uni); }}
         title={incompleta ? `No se pudo evaluar con los filtros activos: ${faltantes!.join(', ')}` : undefined}
       >
         <span className="fila-identidad">
@@ -132,11 +140,11 @@ const FilaUniversidad = memo(function FilaUniversidad({
             </span>
             <span className="dato-etiqueta">costo al año</span>
           </span>
-          {/* Con una carrera elegida, lo que ganan sus egresados aquí: es por lo que se ordena la lista. */}
+          {/* Con una carrera elegida, lo que ganan sus egresados aquí (resaltado si se ordena por eso). */}
           {carrera && carrera.salario != null && (
-            <span className="dato dato-orden" title={`Salario mediano a los 4 años de graduarse en ${carrera.nombre} (College Scorecard)`}>
+            <span className={`dato${ordenarPor === ORDEN_SALARIO_CARRERA ? ' dato-orden' : ''}`} title={`Salario mediano a los 4 años de graduarse (College Scorecard). Carreras: ${carrera.nombreCompleto}`}>
               <span className="dato-valor numero">{formatDinero(carrera.salario)}</span>
-              <span className="dato-etiqueta">{carrera.nombre}</span>
+              <span className="dato-etiqueta">{carrera.etiqueta}</span>
             </span>
           )}
           {/* Ordenando por un dato que la fila no muestra, se agrega: así se ve por qué va aquí. */}
@@ -167,8 +175,8 @@ const FilaUniversidad = memo(function FilaUniversidad({
  * elegir universidad. Cada uno trae su dirección natural (la que se aplica al elegirlo).
  */
 const ORDENES: { valor: string; texto: string; direccion?: 'asc' | 'desc' }[] = [
-  { valor: 'ninguno', texto: 'Recomendado' },
-  { valor: 'USNEWS_ORDEN', texto: 'Ranking U.S. News 2027', direccion: 'asc' },
+  // El orden por defecto es el ranking (ver App): sin "Recomendado", que prometía un consejo de Educa.
+  { valor: 'ninguno', texto: `Ranking U.S. News ${EDICION_USNEWS}` },
   { valor: 'ADM_RATE', texto: 'Tasa de admisión', direccion: 'desc' },
   { valor: 'SAT_AVG', texto: 'SAT promedio', direccion: 'desc' },
   { valor: 'COSTO_ANUAL', texto: 'Costo al año', direccion: 'asc' },
@@ -200,10 +208,17 @@ export function ListaUniversidades({
   busqueda,
   onBorrarBusqueda,
   carrera = null,
+  ocultasPorCiudadania = 0,
+  onCambiarPerfil,
 }: Props) {
   const [porPagina, setPorPagina] = useState<number>(50);
   const [pagina, setPagina] = useState<number>(1);
-  const ordenActual = ORDENES.find(o => o.valor === ordenarPor);
+  // Con carreras elegidas se puede ordenar por lo que ganan sus egresados en cada universidad.
+  // Es una opción que el estudiante elige, nunca el orden por defecto (no es el criterio de Educa).
+  const ordenes = carrera
+    ? [...ORDENES.slice(0, -1), { valor: ORDEN_SALARIO_CARRERA, texto: 'Salario de tu carrera', direccion: 'desc' as const }, ...ORDENES.slice(-1)]
+    : ORDENES;
+  const ordenActual = ordenes.find(o => o.valor === ordenarPor);
 
   const totalPaginas = Math.max(1, Math.ceil(universidadesOrdenadas.length / porPagina));
 
@@ -230,7 +245,11 @@ export function ListaUniversidades({
           <h2 id="titulo-resultados" className="titulo-seccion">Resultados</h2>
           <p className="ayuda">
             {universidadesOrdenadas.length > 0
-              ? `Mostrando ${primerResultado}–${ultimoResultado} de ${universidadesOrdenadas.length.toLocaleString()}. Toca una universidad para ver su ficha.`
+              ? <>
+                  Mostrando {primerResultado}–{ultimoResultado} de {universidadesOrdenadas.length.toLocaleString()}.
+                  {/* En celular sobra: tocar una fila es lo natural, y cada línea arriba empuja la lista. */}
+                  <span className="lista-toca"> Toca una universidad para ver su ficha.</span>
+                </>
               : 'Sin resultados con estos filtros.'}
           </p>
         </div>
@@ -241,11 +260,11 @@ export function ListaUniversidades({
             <select id="ordenar-por" value={ordenarPor} onChange={(e) => {
               // Al elegir un criterio, la dirección natural: la matrícula más barata primero, el
               // salario más alto primero… Después se puede invertir con el botón.
-              const criterio = ORDENES.find(o => o.valor === e.target.value);
+              const criterio = ordenes.find(o => o.valor === e.target.value);
               setOrdenarPor(e.target.value);
               if (criterio?.direccion) setOrdenDireccion(criterio.direccion);
             }}>
-              {ORDENES.map(o => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
+              {ordenes.map(o => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
             </select>
             {ordenActual?.direccion && (
               <button
@@ -260,12 +279,7 @@ export function ListaUniversidades({
           </div>
           {ordenarPor === 'ninguno' && (
             <p className="ayuda orden-explicacion">
-              {/* Todas ofrecen la carrera (o no se sabe, y van marcadas): se dice por qué la lista empieza donde empieza. */}
-              {carrera
-                ? `Primero las ${universidadesFiltradas.filter(u => carrera.salario(u) != null).length.toLocaleString('en-US')} que publican cuánto ganan sus egresados de ${carrera.nombre}, de más a menos; después, las que la ofrecen sin publicar el salario.`
-                : puntajeSAT > 0
-                ? 'Primero donde tu probabilidad es alta, luego media y baja; en cada una, por ranking y salario.'
-                : 'Primero las del ranking U.S. News; luego por salario de egresados.'}
+              Primero las del ranking, de la #1 hacia abajo; después, las que no están en él, por SAT promedio.
             </p>
           )}
         </div>
@@ -280,6 +294,14 @@ export function ListaUniversidades({
             : [...faltantesPorId.values()].every(f => f.length === 1 && f[0] === 'Sin datos de carreras')
             ? `${faltantesPorId.size.toLocaleString('en-US')} no reportan sus carreras a College Scorecard: puede que ofrezcan la que buscas. Están al final de los resultados, marcadas.`
             : `${faltantesPorId.size.toLocaleString('en-US')} no tienen alguno de los datos que piden tus filtros. Están al final de los resultados, marcadas.`}
+        </p>
+      )}
+
+      {/* No se esconden en silencio: si no, parece que faltan (quien busca "West Point" no la encontraba). */}
+      {ocultasPorCiudadania > 0 && (
+        <p className="nota-info lista-aviso">
+          {ocultasPorCiudadania === 1 ? 'Ocultamos 1 academia militar' : `Ocultamos ${ocultasPorCiudadania} academias militares`}: solo admiten ciudadanos de EE. UU.
+          {onCambiarPerfil && <>{' '}<button type="button" className="boton-enlace" onClick={onCambiarPerfil}>Tengo ciudadanía</button></>}
         </p>
       )}
 
@@ -298,7 +320,7 @@ export function ListaUniversidades({
                 pideMasQue={puntajeSAT > 0 && alcanzable(uni, puntajeSAT) === false ? puntajeSAT : null}
                 ordenarPor={ordenarPor}
                 guardarConTexto={guardadas.size === 0}
-                carrera={carrera ? { nombre: carrera.nombre, salario: carrera.salario(uni) } : undefined}
+                carrera={carrera ? { etiqueta: carrera.etiqueta, nombreCompleto: carrera.nombreCompleto, salario: carrera.salario(uni) } : undefined}
               />
             ))}
           </ul>

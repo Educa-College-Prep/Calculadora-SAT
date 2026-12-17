@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Universidad } from '../types';
-import { useFoto, urlFoto, paginaFoto } from '../utils/fotos';
+import { useFoto, urlFoto, paginaFoto, srcSetFoto, SIZES_FOTO } from '../utils/fotos';
 
 /** "University of North Carolina at Chapel Hill" → "UNC": iniciales de las palabras con peso. */
 function iniciales(nombre: string): string {
@@ -39,8 +39,8 @@ export function FotoUniversidad({ uni, miniatura = false }: { uni: Universidad; 
     <div className={`foto-uni${cargada === foto.f ? ' foto-uni-lista' : ' foto-uni-cargando'}`}>
       <img
         src={urlFoto(foto, 1280)}
-        srcSet={`${urlFoto(foto, 640)} 640w, ${urlFoto(foto, 1280)} 1280w, ${urlFoto(foto, 1920)} 1920w`}
-        sizes={miniatura ? '320px' : '(max-width: 1320px) 100vw, 1280px'}
+        srcSet={srcSetFoto(foto)}
+        sizes={miniatura ? '320px' : SIZES_FOTO}
         alt={miniatura ? '' : `Foto de ${uni.INSTNM}`}
         decoding="async"
         // En la ficha es lo primero que se ve: que el navegador la pida antes que lo demás.

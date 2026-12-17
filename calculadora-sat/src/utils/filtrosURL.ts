@@ -67,8 +67,11 @@ const URL_A_NIVEL = new Map<string, Nivel>(
   (Object.entries(NIVEL_A_URL) as [Nivel, string][]).map(([nivel, token]) => [token, nivel])
 );
 
+/** Orden por el salario de las carreras elegidas (solo existe con carreras elegidas). */
+export const ORDEN_SALARIO_CARRERA = 'SALARIO_CARRERA';
+
 const ORDEN_A_URL: Record<string, string> = {
-  USNEWS_ORDEN: 'ranking',
+  [ORDEN_SALARIO_CARRERA]: 'salario-carrera',
   ADM_RATE: 'admision',
   SAT_AVG: 'sat',
   COSTO_ANUAL: 'costo',
@@ -76,6 +79,8 @@ const ORDEN_A_URL: Record<string, string> = {
   INSTNM: 'nombre',
 };
 const URL_A_ORDEN = new Map(Object.entries(ORDEN_A_URL).map(([orden, token]) => [token, orden]));
+// Los enlaces viejos con ?orden=ranking abren el orden por defecto, que ahora es el ranking.
+URL_A_ORDEN.set('ranking', 'ninguno');
 
 const OPCIONES_POLITICA = ['requerido', 'opcional', 'no-considera', 'no-exige'];
 const TIPOS: TipoControl[] = ['publica', 'privada'];

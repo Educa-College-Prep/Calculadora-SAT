@@ -1,22 +1,26 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useDeferredValue, useRef } from 'react';
 import type { Universidad } from './types';
 import { NOMBRES_ESTADOS, OTRAS_ISLAS, CODIGO_ISLAS, enLugares } from './utils/estados';
+import { usePerfil, esInternacional, cobraSegunEstado, pagaComoDelEstado, costosSegunPerfil } from './utils/perfil';
+import { soloCiudadanos } from './data/soloCiudadanos';
 import { crearIndiceBusqueda, buscarUniversidades } from './utils/busqueda';
 
 import { Buscador } from './components/Buscador';
 import { Filtros } from './components/Filtros';
 import { tipoControl } from './utils/tipoControl';
 import { calcularCostoVida } from './utils/costos';
-import { leerFiltrosDeURL, escribirFiltrosEnURL, PRECIO_MAXIMO_SLIDER } from './utils/filtrosURL';
+import { leerFiltrosDeURL, escribirFiltrosEnURL, PRECIO_MAXIMO_SLIDER, ORDEN_SALARIO_CARRERA } from './utils/filtrosURL';
 import type { FiltrosURL } from './utils/filtrosURL';
 import { posicionUSNews } from './data/rankingUSNews';
 import { useMiLista, claveUniversidad, publicarCantidadMiLista } from './utils/useMiLista';
 import type { TipoControl } from './utils/tipoControl';
 import { ListaUniversidades } from './components/ListaUniversidades';
-import { FlujoPasos } from './components/FlujoPasos';
+import { FlujoPasos, PasoEnBurbuja } from './components/FlujoPasos';
+import { precargarListaFotos } from './utils/fotos';
 import { CARRERAS_COMUNES, TITULOS_PASOS } from './data/pasos';
 import { BurbujaMapa } from './components/BurbujaMapa';
 import { useArchivoCarreras, nombreCarrera } from './utils/salariosCarreras';
+import { resumirNombres } from './utils/formatters';
 import { DetalleUniversidad } from './components/DetalleUniversidad';
 import { ComparadorUniversidades } from './components/ComparadorUniversidades';
 import type { AvisoLista } from './components/ComparadorUniversidades';
@@ -24,7 +28,7 @@ import { alcanzable, clasificar } from './utils/nivelSAT';
 import type { Nivel } from './utils/nivelSAT';
 import { AvisoFuentes } from './components/AvisoFuentes';
 import { usePresencia } from './utils/usePresencia';
-import { EVENTO_INICIO, EVENTO_MI_LISTA, ID_BUSCADOR_BARRA } from './components/BarraEduca';
+import { EVENTO_INICIO, EVENTO_MI_LISTA, EVENTO_VISTA, ID_BUSCADOR_BARRA } from './components/BarraEduca';
 import { createPortal } from 'react-dom';
 import type { Sugerencia } from './components/FlujoPasos';
 import { PRESUPUESTOS } from './data/pasos';
@@ -49,7 +53,25 @@ function aNumero(valor: unknown): number | null {
 
 
 export default function App() {
-  const [universidades, setUniversidades] = useState<Universidad[]>([]);
+  const [datosUniversidades, setUniversidades] = useState<Universidad[]>([]);
+  // Quién es el estudiante (ciudadanía o green card, y dónde vive): lo pregunta el paso del
+  // presupuesto y lo comparten la ficha y Mi lista.
+  const [perfil] = usePerfil();
+  /**
+   * Los datos con el costo al año de este perfil. COSTO_ANUAL viene con la matrícula de fuera
+   * del estado (la que paga un internacional); con ciudadanía o green card y viviendo en un
+   * estado, sus públicas usan la del estado. Solo se copian esas: el resto queda igual (mismo
+   * objeto), así nada más se entera del cambio.
+   */
+  const universidades = useMemo(() => {
+    if (esInternacional(perfil) || !perfil.viveEnEEUU || !perfil.estado) return datosUniversidades;
+    return datosUniversidades.map(u => {
+      if (!cobraSegunEstado(u) || !pagaComoDelEstado(u, perfil)) return u;
+      return { ...u, COSTO_ANUAL: costosSegunPerfil(u, perfil).total };
+    });
+  }, [datosUniversidades, perfil]);
+  /** Sin ciudadanía no se muestran las academias militares: solo admiten ciudadanos (la green card no alcanza). */
+  const ocultarSoloCiudadanos = perfil.estatus !== 'ciudadano';
   const [universidadSeleccionada, setUniversidadSeleccionada] = useState<Universidad | null>(null);
 
   // Los filtros se leen de la URL una sola vez, al abrir: así se pueden compartir, guardar en
@@ -68,7 +90,7 @@ export default function App() {
   // abierto, en celular tapaba toda la lista. Se abre con "Más filtros".
   const [masFiltros, setMasFiltros] = useState(false);
   const [ciudadSeleccionada, setCiudadSeleccionada] = useState<string>(inicial.ciudad);
-  /** Códigos CIP de las carreras que le interesan: quedan las que ofrecen alguna, ordenadas por salario. */
+  /** Códigos CIP de las carreras que le interesan: quedan las que ofrecen alguna. */
   const [carreras, setCarreras] = useState<string[]>(inicial.carreras);
   /** "Aún no lo presento" en el paso del SAT: solo cambia cómo se resume, no filtra nada. */
   const [satNoRendido, setSatNoRendido] = useState(false);
@@ -90,6 +112,15 @@ export default function App() {
   const [verEncimaDe, setVerEncimaDe] = useState(0);
   const [tiposUniversidad, setTiposUniversidad] = useState<TipoControl[]>(inicial.tipos);
   const [precioMaximo, setPrecioMaximo] = useState<number>(inicial.precio);
+  /** En el paso 3 eligió "Más de $80,000": sin tope (como "Aún no sé"), pero el chip lo dice. */
+  const [masDeTope, setMasDeTope] = useState(false);
+  /** El paso que se está cambiando en una burbuja encima de los resultados (null = ninguno). */
+  const [pasoEnBurbuja, setPasoEnBurbuja] = useState<number | null>(null);
+  /**
+   * Al volver de una edición con "atrás", la entrada de los resultados tiene en la URL los filtros
+   * de antes: se reescribe con los de ahora (cambiar este número vuelve a correr el efecto que la escribe).
+   */
+  const [reescribirURL, setReescribirURL] = useState(0);
 
   const miLista = useMiLista();
   const [viendoMiLista, setViendoMiLista] = useState(false);
@@ -139,7 +170,7 @@ export default function App() {
     }), 300);
     return () => clearTimeout(espera);
   }, [busquedaNombre, estadoSeleccionado, estadosVarios, estadosExcluidos, ciudadSeleccionada, carreras, puntajeMath, puntajeLectura,
-      puntajeSoloTotal, exigirSAT, nivelesSAT, tiposUniversidad, precioMaximo, ordenarPor, ordenDireccion]);
+      puntajeSoloTotal, exigirSAT, nivelesSAT, tiposUniversidad, precioMaximo, ordenarPor, ordenDireccion, reescribirURL]);
 
   // El texto que se usa para filtrar va "un paso atrás" del que se ve en el input.
   // Así el tecleo nunca se congela aunque el filtrado de 4300 registros tarde.
@@ -306,6 +337,7 @@ export default function App() {
 
     const lista = universidades.filter((uni) => {
       // Filtros duros: aquí no hay ambigüedad, el dato siempre existe.
+      if (ocultarSoloCiudadanos && soloCiudadanos(uni)) return false;
       if (resultadoBusqueda && (uni._id == null || !resultadoBusqueda.posicion.has(uni._id))) return false;
       if (tipos.length > 0) {
         const tipo = tipoControl(uni.CONTROL);
@@ -403,7 +435,18 @@ export default function App() {
       viendoMuyPorEncima,
       conteoPolitica: contarPolitica(viendoMuyPorEncima ? encimaSinPolitica : sinFiltroPolitica.filter(delNivel)),
     };
-  }, [universidades, resultadoBusqueda, filtros, verEncimaDe, carrerasPorUnitid, ofreceCarrera]);
+  }, [universidades, resultadoBusqueda, filtros, verEncimaDe, carrerasPorUnitid, ofreceCarrera, ocultarSoloCiudadanos]);
+
+  /**
+   * Cuántas academias militares se ocultaron por no tener ciudadanía, de las que estarían en el
+   * lugar (y la búsqueda) elegidos: los resultados lo dicen, para que no parezca que faltan.
+   */
+  const ocultasPorCiudadania = useMemo(() => !ocultarSoloCiudadanos ? 0 : universidades.filter(u => soloCiudadanos(u)
+    && (filtros.estado === 'todos' || u.STABBR === filtros.estado)
+    && (filtros.estados.length === 0 || enLugares(filtros.estados, u.STABBR))
+    && !(filtros.excluidos.length > 0 && enLugares(filtros.excluidos, u.STABBR))
+    && (!resultadoBusqueda || (u._id != null && resultadoBusqueda.posicion.has(u._id)))).length,
+  [ocultarSoloCiudadanos, universidades, filtros.estado, filtros.estados, filtros.excluidos, resultadoBusqueda]);
 
 
   // Filtros activos, con nombre para explicar qué quita "Limpiar" (el puntaje SAT y
@@ -450,6 +493,7 @@ export default function App() {
     setNivelesSAT([]);
     setTiposUniversidad([]);
     setPrecioMaximo(PRECIO_MAXIMO_SLIDER);
+    setMasDeTope(false);
   };
   const deshacerLimpiar = () => {
     if (filtrosAntes) aplicarFiltrosURL(filtrosAntes);
@@ -461,25 +505,16 @@ export default function App() {
     const posicion = resultadoBusqueda?.posicion;
 
     const sinDato = (u: Universidad) => (u._id != null && faltantesPorId.has(u._id) ? 1 : 0);
-    // Orden recomendado: con puntaje, primero donde tienes más probabilidad; dentro de cada
-    // nivel (y sin puntaje), primero las del ranking, después las de mejor salario de egresados
-    // y SAT promedio más alto, y al final las que tienen menos datos, así la lista no empieza con
-    // universidades llenas de "—".
+    // Orden por defecto: el ranking U.S. News, un criterio público que cualquiera puede revisar.
+    // No es "Recomendado": la app no conoce al estudiante como un asesor de Educa, y no prometemos
+    // lo que no podemos asegurar (decisión de marketing). Tampoco se ordena por salario de la
+    // carrera: no es el criterio de Educa. Las que no están en el ranking van después, por SAT
+    // promedio, y al final las que tienen menos datos, así la lista no empieza llena de "—".
     const SIN_RANKING = 1e6;
-    const ORDEN_NIVEL: Record<Nivel, number> = { 'Probabilidad alta': 0, 'Probabilidad media': 1, 'Probabilidad baja': 2 };
-    const nivelDe = (u: Universidad) => {
-      const n = filtros.sat > 0 ? clasificar(u, filtros.sat) : null;
-      return n ? ORDEN_NIVEL[n] : 3;
-    };
     const datos = (u: Universidad) =>
       Number(u.ADM_RATE != null) + Number(u.SAT_AVG != null) + Number(u.COSTO_ANUAL != null);
-    // Con una carrera elegida, lo primero es cuánto ganan sus egresados en cada universidad.
-    const conCarrera = filtros.carreras.length > 0;
-    const recomendado = (a: Universidad, b: Universidad) =>
-      (conCarrera ? (salarioCarrera(b) ?? 0) - (salarioCarrera(a) ?? 0) : 0)
-      || nivelDe(a) - nivelDe(b)
-      || (a.USNEWS_ORDEN ?? SIN_RANKING) - (b.USNEWS_ORDEN ?? SIN_RANKING)
-      || (b.MD_EARN_WNE_4YR ?? 0) - (a.MD_EARN_WNE_4YR ?? 0)
+    const porRanking = (a: Universidad, b: Universidad) =>
+      (a.USNEWS_ORDEN ?? SIN_RANKING) - (b.USNEWS_ORDEN ?? SIN_RANKING)
       || (b.SAT_AVG ?? 0) - (a.SAT_AVG ?? 0)
       || datos(b) - datos(a);
 
@@ -488,9 +523,17 @@ export default function App() {
       const diferencia = sinDato(a) - sinDato(b);
       if (diferencia !== 0) return diferencia;
 
+      // Por el salario de la carrera elegida: las que no lo publican, al final. Sin carreras
+      // elegidas (las quitó después de elegir este orden) vale el orden por defecto.
+      if (ordenarPor === ORDEN_SALARIO_CARRERA) {
+        if (filtros.carreras.length === 0) return porRanking(a, b);
+        const sa = salarioCarrera(a), sb = salarioCarrera(b);
+        if (sa == null || sb == null) return sa == null && sb == null ? porRanking(a, b) : sa == null ? 1 : -1;
+        return (ordenDireccion === 'asc' ? sa - sb : sb - sa) || porRanking(a, b);
+      }
       if (ordenarPor === 'ninguno') {
         // Buscando un nombre, manda la relevancia (MIT antes que Smith College).
-        return posicion ? (posicion.get(a._id ?? -1) ?? 0) - (posicion.get(b._id ?? -1) ?? 0) : recomendado(a, b);
+        return posicion ? (posicion.get(a._id ?? -1) ?? 0) - (posicion.get(b._id ?? -1) ?? 0) : porRanking(a, b);
       }
       const valA = (a as any)[ordenarPor];
       const valB = (b as any)[ordenarPor];
@@ -502,7 +545,7 @@ export default function App() {
       }
       return ordenDireccion === 'asc' ? Number(valA) - Number(valB) : Number(valB) - Number(valA);
     });
-  }, [universidadesFiltradas, faltantesPorId, ordenarPor, ordenDireccion, resultadoBusqueda, filtros.sat, filtros.carreras, salarioCarrera]);
+  }, [universidadesFiltradas, faltantesPorId, ordenarPor, ordenDireccion, resultadoBusqueda, filtros.carreras.length, salarioCarrera]);
 
   // Lo elegido en "¿Dónde?" como lista: varios estados, uno solo (con su ciudad) o ninguno.
   const seleccionEstados = useMemo(
@@ -549,6 +592,7 @@ export default function App() {
     if (!enPasos || universidades.length === 0 || universidadesFiltradas.length > 10) return null;
     type Prueba = Pick<typeof filtros, 'estado' | 'estados' | 'excluidos' | 'carreras' | 'precio' | 'politica' | 'sat'>;
     const encaja = (u: Universidad, f: Prueba) => {
+      if (ocultarSoloCiudadanos && soloCiudadanos(u)) return false;
       if (filtros.tipos.length > 0) {
         const tipo = tipoControl(u.CONTROL);
         if (tipo == null || !filtros.tipos.includes(tipo)) return false;
@@ -606,18 +650,20 @@ export default function App() {
       boton: mejor.boton,
       aplicar: mejor.aplicar,
     };
-  }, [enPasos, universidades, universidadesFiltradas.length, filtros, carrerasPorUnitid, elegirEstados, excluirEstados]);
+  }, [enPasos, universidades, universidadesFiltradas.length, filtros, carrerasPorUnitid, elegirEstados, excluirEstados, ocultarSoloCiudadanos]);
 
   // Para "Por ahora encajan": de las que encajan (todas ofrecen la carrera, o no se sabe), cuántas publican su salario.
   const conDatoCarrera = useMemo(() => {
     if (filtros.carreras.length === 0 || carrerasPorUnitid.size === 0) return null;
     return universidadesFiltradas.filter(u => salarioCarrera(u) != null).length;
   }, [universidadesFiltradas, filtros.carreras, carrerasPorUnitid, salarioCarrera]);
-  /** "Computación" o "Biología o Psicología": las carreras elegidas, agrupando las de los botones. */
-  const nombreCarrerasElegidas = useMemo(
-    () => [...new Set(carreras.map(c => CARRERAS_COMUNES.find(g => g.cips.includes(c))?.nombre ?? nombreCarrera(c, archivoCarreras)))].join(' o '),
+  /** Las carreras elegidas, agrupando las de los botones ("Computación", "Biología", "Landscape Architecture"…). */
+  const listaCarrerasElegidas = useMemo(
+    () => [...new Set(carreras.map(c => CARRERAS_COMUNES.find(g => g.cips.includes(c))?.nombre ?? nombreCarrera(c, archivoCarreras)))],
     [carreras, archivoCarreras],
   );
+  /** "Biología o Psicología", o con muchas "Biología, Psicología, Enfermería y 8 más". */
+  const nombreCarrerasElegidas = useMemo(() => resumirNombres(listaCarrerasElegidas), [listaCarrerasElegidas]);
 
   const listaRef = useRef<HTMLDivElement>(null);
   // Al cambiar el lugar (desde la burbuja del mapa o "Más filtros"), la lista entra suave, sin
@@ -638,6 +684,23 @@ export default function App() {
     setPaso(n);
     window.scrollTo(0, 0);
   }, []);
+  /**
+   * Tocar una respuesta en los resultados: abre su paso en una burbuja encima de la lista. Es una
+   * entrada del historial, así el "atrás" del celular (o del navegador) la cierra en vez de salir
+   * de la web.
+   */
+  const editarPaso = useCallback((n: number) => {
+    window.history.pushState({ editandoPaso: n }, '');
+    setPasoEnBurbuja(n);
+  }, []);
+  /** "Listo", tocar fuera o Escape: lo mismo que el "atrás", para no dejar la entrada colgada. */
+  const cerrarPasoEnBurbuja = useCallback(() => {
+    if (window.history.state?.editandoPaso != null) window.history.back();
+    else setPasoEnBurbuja(null);
+  }, []);
+  // El manejador de "atrás" se registra una vez: lee la burbuja abierta desde un ref.
+  const burbujaRef = useRef(pasoEnBurbuja);
+  useEffect(() => { burbujaRef.current = pasoEnBurbuja; }, [pasoEnBurbuja]);
 
   // El detalle se abre como una entrada del historial del navegador: así el botón
   // "atrás" vuelve a la lista (y "adelante" reabre la universidad) en vez de salir de la web.
@@ -681,12 +744,35 @@ export default function App() {
     if (universidades.length > 0) publicarCantidadMiLista(universidadesGuardadas.length);
   }, [universidades.length, universidadesGuardadas.length]);
 
-  // La estrella de la barra. Si ya se está en Mi lista no suma otra entrada al historial.
+  // La estrella de la barra. Si ya se está en Mi lista no suma otra entrada al historial. Ojo: al
+  // abrir una ficha desde Mi lista, viendoMiLista sigue en true debajo de la ficha; por eso también
+  // cuenta si hay una universidad abierta (si no, el botón no hacía nada desde esa ficha).
   useEffect(() => {
-    const alAbrir = () => { if (!viendoMiLista) abrirMiLista(); };
+    const alAbrir = () => { if (!viendoMiLista || universidadSeleccionada) abrirMiLista(); };
     window.addEventListener(EVENTO_MI_LISTA, alAbrir);
     return () => window.removeEventListener(EVENTO_MI_LISTA, alAbrir);
-  }, [viendoMiLista, abrirMiLista]);
+  }, [viendoMiLista, universidadSeleccionada, abrirMiLista]);
+
+  // La barra de Educa vive fuera de React (#barra): se le dice en qué vista está, para que en la
+  // ficha diga "Comparar Mi lista" (CSS con html[data-vista]) y esconda su buscador desplegado.
+  const vistaActual = universidadSeleccionada ? 'ficha' : viendoMiLista ? 'mi-lista' : enPasos ? 'pasos' : 'resultados';
+  useEffect(() => {
+    document.documentElement.dataset.vista = vistaActual;
+    window.dispatchEvent(new Event(EVENTO_VISTA));
+  }, [vistaActual, universidadSeleccionada]);
+
+  // En los resultados es muy probable que abra una ficha: la lista de fotos se pide ya, cuando el
+  // navegador está libre (no compite con la lista). Es una sola vez y pocos KB comprimida.
+  useEffect(() => {
+    if (vistaActual !== 'resultados') return;
+    const pedir = () => precargarListaFotos();
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(pedir, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const espera = setTimeout(pedir, 1500);
+    return () => clearTimeout(espera);
+  }, [vistaActual]);
 
   // Un enlace compartido desde Mi lista (?lista=166683,170976, por UNITID): sus universidades se
   // suman a la lista de quien lo abre y se abre Mi lista, con un aviso para deshacerlo. El
@@ -722,6 +808,18 @@ export default function App() {
 
   useEffect(() => {
     const alNavegar = (e: PopStateEvent) => {
+      // "Atrás" con la burbuja de un paso abierta: se cierra y quedan los resultados con lo que
+      // cambió (no con los filtros viejos que guardaba esa entrada de la URL).
+      if (burbujaRef.current != null && e.state?.editandoPaso == null) {
+        setPasoEnBurbuja(null);
+        setReescribirURL(n => n + 1);
+        return;
+      }
+      // "Adelante" hacia una burbuja: se vuelve a abrir.
+      if (e.state?.editandoPaso != null) {
+        setPasoEnBurbuja(e.state.editandoPaso);
+        return;
+      }
       // Los filtros también viajan en la URL: al volver atrás se reaplican tal como estaban.
       aplicarFiltrosURL(leerFiltrosDeURL(window.location.search));
       const id = e.state?.detalleId;
@@ -776,8 +874,6 @@ export default function App() {
           onVolver={volverDelDetalle}
           guardada={miLista.guardadas.has(claveUniversidad(universidadSeleccionada))}
           onAlternarGuardada={miLista.alternar}
-          cantidadMiLista={universidadesGuardadas.length}
-          onVerMiLista={abrirMiLista}
           universidades={universidades}
           onSeleccionar={seleccionarUniversidad}
           indiceBusqueda={indiceBusqueda}
@@ -810,22 +906,28 @@ export default function App() {
       );
     }
 
+    // Las respuestas de los pasos y cómo cambiarlas: las usan los 4 pasos y la burbuja de un paso
+    // que se abre desde los resultados.
+    const respuestasPasos = {
+      universidades,
+      carreras, setCarreras, archivoCarreras,
+      estados: seleccionEstados, setEstados: elegirEstados,
+      excluidos: estadosExcluidos, setExcluidos: excluirEstados,
+      conteoEstados: conteoPorEstado,
+      precio: precioMaximo, setPrecio: setPrecioMaximo,
+      masDeTope, setMasDeTope,
+      satTotal: puntajeTotal,
+      setSatTotal: (total: number) => { setPuntajeMath(0); setPuntajeLectura(0); setPuntajeSoloTotal(total); },
+      satNoRendido, setSatNoRendido,
+      exigirSAT, setExigirSAT, conteoPolitica,
+    };
+
     // Los 4 pasos de "Cuéntanos de ti": quien entra por primera vez.
     if (enPasos) {
       return (
-        <FlujoPasos
+        <FlujoPasos {...respuestasPasos}
           paso={paso} setPaso={irAPaso} onTerminar={() => irAPaso(5)}
-          universidades={universidades}
-          encajan={universidadesFiltradas.length} conCarrera={conDatoCarrera}
-          carreras={carreras} setCarreras={setCarreras} archivoCarreras={archivoCarreras}
-          estados={seleccionEstados} setEstados={elegirEstados}
-          excluidos={estadosExcluidos} setExcluidos={excluirEstados}
-          conteoEstados={conteoPorEstado} sugerencia={sugerencia}
-          precio={precioMaximo} setPrecio={setPrecioMaximo}
-          satTotal={puntajeTotal}
-          setSatTotal={total => { setPuntajeMath(0); setPuntajeLectura(0); setPuntajeSoloTotal(total); }}
-          satNoRendido={satNoRendido} setSatNoRendido={setSatNoRendido}
-          exigirSAT={exigirSAT} setExigirSAT={setExigirSAT} conteoPolitica={conteoPolitica}
+          encajan={universidadesFiltradas.length} conCarrera={conDatoCarrera} sugerencia={sugerencia}
         />
       );
     }
@@ -841,12 +943,26 @@ export default function App() {
     const lugar = estadosExcluidos.length > 0 ? `Todo EE. UU. menos ${nombres(estadosExcluidos)}`
       : seleccionEstados.length === 0 ? 'Todo EE. UU.'
       : nombres(seleccionEstados) + (ciudadSeleccionada !== 'todas' ? ` (${ciudadSeleccionada})` : '');
-    const respuestas = [
-      carreras.length ? nombreCarrerasElegidas : 'Cualquier carrera',
-      lugar,
-      precioMaximo < PRECIO_MAXIMO_SLIDER ? `Hasta $${precioMaximo.toLocaleString('en-US')} al año` : 'Cualquier presupuesto',
-      (puntajeTotal > 0 ? `SAT ${puntajeTotal}` : satNoRendido ? 'Aún no presento el SAT' : 'SAT: no lo diste')
-        + (exigirSAT === 'no-exige' ? ' · solo las que no lo exigen' : ''),
+    // Cada respuesta con lo que hace su "x": quitar ese filtro y volver a "cualquiera", como los
+    // filtros de Airbnb. Las que ya están en "cualquiera" no llevan x (no hay nada que quitar).
+    const lugarElegido = seleccionEstados.length > 0 || estadosExcluidos.length > 0;
+    const satElegido = puntajeTotal > 0 || satNoRendido || exigirSAT !== 'todos';
+    const respuestas: { texto: string; quitar: (() => void) | null }[] = [
+      { texto: carreras.length ? nombreCarrerasElegidas : 'Cualquier carrera', quitar: carreras.length ? () => setCarreras([]) : null },
+      { texto: lugar, quitar: lugarElegido ? () => elegirEstados([]) : null },
+      {
+        texto: precioMaximo < PRECIO_MAXIMO_SLIDER ? `Hasta $${precioMaximo.toLocaleString('en-US')} al año`
+          : masDeTope ? `Más de $${PRESUPUESTOS[PRESUPUESTOS.length - 1].toLocaleString('en-US')} al año` : 'Cualquier presupuesto',
+        quitar: precioMaximo < PRECIO_MAXIMO_SLIDER || masDeTope ? () => { setPrecioMaximo(PRECIO_MAXIMO_SLIDER); setMasDeTope(false); } : null,
+      },
+      {
+        // "Sin puntaje SAT" y no "SAT: no lo diste": no le atribuye algo que no respondió.
+        texto: (puntajeTotal > 0 ? `SAT ${puntajeTotal}` : satNoRendido ? 'Aún no presento el SAT' : 'Sin puntaje SAT')
+          + (exigirSAT === 'no-exige' ? ' · solo las que no lo exigen' : ''),
+        quitar: satElegido ? () => {
+          setPuntajeMath(0); setPuntajeLectura(0); setPuntajeSoloTotal(0); setSatNoRendido(false); setExigirSAT('todos');
+        } : null,
+      },
     ];
 
     // Lo que solo se cambia en "Más filtros" (lo demás ya está en los chips de arriba).
@@ -865,12 +981,20 @@ export default function App() {
                 </h1>
                 <div className="resultados-respuestas">
                   <span className="resultados-respuestas-etiqueta">Lo que nos contaste:</span>
-                  {respuestas.map((texto, i) => (
-                    <button key={TITULOS_PASOS[i]} type="button" className="resultados-respuesta" onClick={() => irAPaso(i + 1)}
-                      aria-label={`Cambiar ${TITULOS_PASOS[i]}: ${texto}`}>
-                      {texto}
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
-                    </button>
+                  {/* Tocar el texto lleva a su paso para cambiarlo; la x lo quita sin salir de aquí. */}
+                  {respuestas.map(({ texto, quitar }, i) => (
+                    <span key={TITULOS_PASOS[i]} className={`resultados-respuesta${quitar ? ' resultados-respuesta-activa' : ''}`}>
+                      <button type="button" className="resultados-respuesta-editar" onClick={() => editarPaso(i + 1)}
+                        aria-label={`Cambiar ${TITULOS_PASOS[i]}: ${texto}`}>
+                        <span className="resultados-respuesta-texto">{texto}</span>
+                        {!quitar && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>}
+                      </button>
+                      {quitar && (
+                        <button type="button" className="resultados-respuesta-quitar" onClick={quitar} aria-label={`Quitar ${texto}`}>
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                        </button>
+                      )}
+                    </span>
                   ))}
                   <button type="button" className={`resultados-mas-filtros${masFiltros ? ' resultados-mas-filtros-abierto' : ''}`}
                     aria-expanded={masFiltros} aria-controls="hoja-filtros" onClick={() => setMasFiltros(m => !m)}>
@@ -917,14 +1041,21 @@ export default function App() {
                   universidadesFiltradas={universidadesFiltradas} universidadesOrdenadas={universidadesOrdenadas}
                   faltantesPorId={faltantesPorId}
                   muyPorEncima={muyPorEncima} onVerMuyPorEncima={verMuyPorEncima}
-                  ordenarPor={ordenarPor} setOrdenarPor={setOrdenarPor}
+                  // Si quitó las carreras, el orden por su salario ya no existe: se ve el de por defecto.
+                  ordenarPor={ordenarPor === ORDEN_SALARIO_CARRERA && filtros.carreras.length === 0 ? 'ninguno' : ordenarPor} setOrdenarPor={setOrdenarPor}
                   ordenDireccion={ordenDireccion} setOrdenDireccion={setOrdenDireccion}
                   onSeleccionar={seleccionarUniversidad}
                   guardadas={miLista.guardadas} onAlternarGuardada={miLista.alternar}
                   puntajeSAT={filtros.sat}
                   busqueda={busquedaNombre} onBorrarBusqueda={() => setBusquedaNombre('')}
                   carrera={filtros.carreras.length > 0 && conDatoCarrera != null
-                    ? { nombre: nombreCarrerasElegidas, salario: salarioCarrera, } : null}
+                    ? {
+                        // Con una sola, su nombre; con varias, la fila muestra la mejor pagada de ellas.
+                        etiqueta: listaCarrerasElegidas.length === 1 ? listaCarrerasElegidas[0] : 'tu carrera mejor pagada',
+                        nombreCompleto: listaCarrerasElegidas.join(', '),
+                        salario: salarioCarrera,
+                      } : null}
+                  ocultasPorCiudadania={ocultasPorCiudadania} onCambiarPerfil={() => editarPaso(3)}
                 />
                 </div>
               </main>
@@ -947,6 +1078,12 @@ export default function App() {
 
         <BurbujaMapa conteo={conteoPorEstado} universidades={universidades} seleccion={seleccionEstados}
           excluidos={estadosExcluidos} onElegir={elegirEstados} onExcluir={excluirEstados} />
+
+        {/* Cambiar una respuesta sin salir de los resultados (se abre tocando su chip). */}
+        {pasoEnBurbuja != null && (
+          <PasoEnBurbuja {...respuestasPasos} paso={pasoEnBurbuja}
+            encajan={universidadesFiltradas.length} onCerrar={cerrarPasoEnBurbuja} />
+        )}
       </>
     );
   })();

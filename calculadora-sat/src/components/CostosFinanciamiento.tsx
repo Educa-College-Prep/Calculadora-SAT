@@ -8,7 +8,7 @@ import { CostoVida } from './CostoVida';
 import { MiniBarChart } from './MiniBarChart';
 import { Pestanas } from './Pestanas';
 import { useFuentesDatos } from '../utils/fuentesDatos';
-import { usePerfil } from '../utils/perfil';
+import { usePerfil, esInternacional, pagaComoDelEstado } from '../utils/perfil';
 
 type PerfilId = 'in' | 'out' | 'us' | 'intl';
 
@@ -37,8 +37,8 @@ function porIngreso(uni: Universidad, suf: 'PUB' | 'PRIV') {
  * El gobierno de EE.UU. solo publica el "después de becas" para residentes del estado
  * (públicas) o para todos (privadas). Para otros estados e internacionales ese dato no
  * existe: se muestra un aproximado = costo total − beca típica de la universidad.
- * Se abre en el perfil que el estudiante eligió en Mi lista ("Vivo en EE. UU." y su estado);
- * si no eligió ninguno, en "Internacional" (el público de esta web).
+ * Se abre en el perfil que el estudiante eligió (en los pasos o en Mi lista): sin ciudadanía ni
+ * green card, "Internacional"; con una de las dos, el de su estado si vive en el de la universidad.
  */
 export function CostosFinanciamiento({ uni }: { uni: Universidad }) {
   const cv = calcularCostoVida(uni);
@@ -67,9 +67,9 @@ export function CostosFinanciamiento({ uni }: { uni: Universidad }) {
 
   const [perfilElegido] = usePerfil();
   const [activo, setActivo] = useState<PerfilId>(() => {
-    if (perfilElegido.tipo === 'internacional') return 'intl';
+    if (esInternacional(perfilElegido)) return 'intl';
     if (!hayDistincionEstado) return 'us';
-    return perfilElegido.estado === uni.STABBR ? 'in' : 'out';
+    return pagaComoDelEstado(uni, perfilElegido) ? 'in' : 'out';
   });
   const p = perfiles.find((x) => x.id === activo) ?? perfiles[0];
 

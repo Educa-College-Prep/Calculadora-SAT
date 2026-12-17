@@ -28,16 +28,13 @@ import { EVENTO_VER_TOUR, VIDEOS_UNIVERSIDADES, tieneVideos } from '../data/vide
 import { FECHAS_POSTULACION } from '../data/fechasPostulacion';
 import { SalarioPorCarrera } from './SalarioPorCarrera';
 import { useSalariosCarreras } from '../utils/salariosCarreras';
-import { BarraFlotante } from './BarraFlotante';
-import { useALaVista, useSubiendo } from '../utils/useDesplazamiento';
+import { useALaVista } from '../utils/useDesplazamiento';
 
 interface Props {
   uni: Universidad;
   onVolver: () => void;
   guardada: boolean;
   onAlternarGuardada: (uni: Universidad) => void;
-  cantidadMiLista: number;
-  onVerMiLista: () => void;
   /** Todas las universidades, para buscar las similares. */
   universidades: Universidad[];
   onSeleccionar: (uni: Universidad) => void;
@@ -188,7 +185,7 @@ function irASeccion(e: MouseEvent<HTMLAnchorElement>, id: string) {
 const claseControl = (control: string | null) =>
   control === 'Pública' ? 'marca marca-publica' : 'marca marca-privada';
 
-export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada, cantidadMiLista, onVerMiLista, universidades, onSeleccionar, indiceBusqueda, puntajeSAT, onCambiarPuntajeSAT }: Props) {
+export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada, universidades, onSeleccionar, indiceBusqueda, puntajeSAT, onCambiarPuntajeSAT }: Props) {
   const matricula = uni.TUITIONFEE_OUT ?? uni.TUITIONFEE_IN ?? null;
   // Lo que cuesta un año para alguien de fuera del estado (el público de esta web): matrícula + vida.
   const costoVida = calcularCostoVida(uni);
@@ -232,17 +229,10 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
   }, [activa]);
 
   // "Guardar" vive en el hero y, al bajar, en la barra de pestañas pegada: así siempre se ve
-  // si la universidad está en Mi lista. "Comparar" flota al subir (debajo de las pestañas),
-  // pero no mientras se ven los botones del hero (estaría repetido).
-  const accionesRef = useRef<HTMLDivElement>(null);
-  const accionesALaVista = useALaVista(accionesRef);
-  const subiendo = useSubiendo();
+  // si la universidad está en Mi lista. "Comparar Mi lista" ya no va aquí ni flotando: es el botón
+  // de la barra de arriba, que en la ficha dice "Comparar Mi lista". Al guardar, ese botón
+  // aparecía junto a la estrella y la corría de lugar.
   const guardar = <BotonGuardar guardada={guardada} nombre={uni.INSTNM} onAlternar={() => onAlternarGuardada(uni)} conTexto />;
-  const comparar = cantidadMiLista > 0 && (
-    <button type="button" className="boton" onClick={onVerMiLista}>
-      Comparar Mi lista ({cantidadMiLista})
-    </button>
-  );
 
   return (
     <main className="ficha">
@@ -263,7 +253,6 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
           <BuscadorFicha key={uni._id} indice={indiceBusqueda} onSeleccionar={onSeleccionar} />
         </div>
       </div>
-      <BarraFlotante visible={subiendo && !accionesALaVista && cantidadMiLista > 0}>{comparar}</BarraFlotante>
 
       {/* HERO: la foto a todo el ancho es la protagonista. Solo la franja de abajo, donde va el
           texto, se oscurece con un degradado neutro que no tiñe la foto. */}
@@ -295,14 +284,13 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
             {[`${uni.CITY}, ${uni.STABBR}`, uni.LOCALE, uni.UGDS ? `${uni.UGDS.toLocaleString('en-US')} alumnos de pregrado` : null]
               .filter(Boolean).join(' · ')}
           </p>
-          <div className="hero-acciones" ref={accionesRef}>
+          <div className="hero-acciones">
             {/* Baja a la banda y deja el tour sonando: un clic y ya se está viendo. */}
             {videos?.tour && <a className="boton-sol" href="#experiencia" onClick={e => {
               irASeccion(e, 'experiencia');
               window.dispatchEvent(new Event(EVENTO_VER_TOUR));
             }}>▶ Ver campus tour</a>}
             {guardar}
-            {comparar}
           </div>
         </div>
         <CreditoFoto uni={uni} />
