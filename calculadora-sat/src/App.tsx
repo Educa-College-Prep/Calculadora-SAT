@@ -298,8 +298,8 @@ export default function App() {
    * ¿Ofrece alguna de las carreras elegidas? true / false / null = no se sabe.
    * Scorecard registra las carreras de bachiller según los graduados que reporta cada universidad:
    * - si le registra carreras pero ninguna de las elegidas, no la ofrece;
-   * - si no le registra ninguna y su título más alto es asociado o certificado (community
-   *   colleges, ~870), no da bachiller: tampoco la ofrece;
+   * - si no le registra ninguna y su título más alto es asociado o certificado, no da
+   *   bachiller: tampoco la ofrece (desde que se quitaron las de 2 años quedan muy pocas);
    * - si da bachiller o posgrado y aun así no le registra carreras (~20), no se sabe.
    */
   const ofreceCarrera = useCallback((uni: Universidad): boolean | null => {

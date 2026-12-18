@@ -65,8 +65,6 @@ interface Fila {
   formato?: 'dinero' | 'porcentaje' | 'numero';
   /** Qué valor se marca como el mejor. Sin esto, la fila no marca nada. */
   mejor?: 'menor' | 'mayor';
-  /** Fila de costos: un college de 2 años no "gana" en precio a una universidad de 4. */
-  costo?: boolean;
   /** Si devuelve algo, la fila es una sola celda a lo ancho con ese texto (en vez de un dato por universidad). */
   aLoAncho?: () => ReactNode;
   /**
@@ -117,7 +115,6 @@ function grupos(perfil: Perfil): Grupo[] {
           formato: 'dinero',
           texto: (_, c) => c.costos.total != null ? `${c.costos.vidaEstimada ? '~' : ''}${formatDinero(c.costos.total)}` : null,
           mejor: 'menor',
-          costo: true,
         },
         { etiqueta: 'Salario a 4 años', ayuda: glosarioCampos.MD_EARN_4YR, numero: u => u.MD_EARN_WNE_4YR, formato: 'dinero', mejor: 'mayor' },
       ],
@@ -148,7 +145,6 @@ function grupos(perfil: Perfil): Grupo[] {
             )}
           </>,
           mejor: 'menor',
-          costo: true,
         },
         {
           etiqueta: 'Costo de vida',
@@ -160,7 +156,6 @@ function grupos(perfil: Perfil): Grupo[] {
             {c.costos.vidaEstimada && <span className="comparar-sub">Estimado</span>}
           </>,
           mejor: 'menor',
-          costo: true,
         },
         // El precio neto es de alumnos de EE. UU. con ayuda federal: a un internacional no le aplica.
         ...(residente ? [{
@@ -171,7 +166,6 @@ function grupos(perfil: Perfil): Grupo[] {
           texto: (u: Universidad, c: Contexto) => c.costos.neto != null ? formatDinero(c.costos.neto)
             : c.costos.tipoMatricula === 'fuera' ? `Solo para residentes de ${NOMBRES_ESTADOS[u.STABBR] ?? u.STABBR}` : null,
           mejor: 'menor' as const,
-          costo: true,
         }] : []),
       ],
     },
@@ -224,10 +218,9 @@ interface Diferencia { texto: string; tono: 'sube' | 'baja' | 'neutro' }
  * Cuánto cambia una celda contra la referencia ("$35,054 menos", "9.6 pts más", "Igual").
  * Verde o rojo solo si la fila dice qué es mejor; si no (admisión, SAT promedio…), gris: se
  * informa sin juzgar. La palabra "más"/"menos" va siempre: el color nunca es la única señal.
- * null = no se muestra (falta un dato, o en costos se cruzan un college de 2 años y uno de 4).
+ * null = no se muestra (falta un dato).
  */
-function diferencia(fila: Fila, u: Universidad, ref: Universidad, cu: Contexto, cr: Contexto, mezclaNiveles: boolean): Diferencia | null {
-  if (fila.costo && mezclaNiveles && (u.ICLEVEL !== '4-Year' || ref.ICLEVEL !== '4-Year')) return null;
+function diferencia(fila: Fila, u: Universidad, ref: Universidad, cu: Contexto, cr: Contexto): Diferencia | null {
   if (fila.numero) {
     const v = fila.numero(u, cu), vr = fila.numero(ref, cr);
     if (v == null || vr == null) return null;
@@ -403,8 +396,6 @@ export function ComparadorUniversidades({
   }, [universidades, orden, contextos]);
 
   const GRUPOS = useMemo(() => grupos(perfil), [perfil]);
-  // ¿Se mezclan colleges de 2 años con universidades de 4? Entonces en costos solo compiten las de 4.
-  const mezclaNiveles = ordenadas.some(u => u.ICLEVEL === '4-Year') && ordenadas.some(u => u.ICLEVEL !== '4-Year');
 
 
   const envolturaRef = useRef<HTMLDivElement>(null);
@@ -639,7 +630,6 @@ export function ComparadorUniversidades({
                               </span>
                             )}
                             {u.CONTROL && <span className={claseControl(u.CONTROL)}>{u.CONTROL === 'Pública' ? 'Pública' : 'Privada'}</span>}
-                            {u.ICLEVEL === '2-Year' && <span className="marca">2 años</span>}
                             {/* Con ciudadanía la marca sobra: puede postular igual. */}
                             {soloCiudadanos(u) && perfil.estatus !== 'ciudadano' && <span className="marca marca-aviso" title="Las academias militares solo admiten ciudadanos de EE. UU.">Solo ciudadanos</span>}
                           </span>
@@ -667,15 +657,13 @@ export function ComparadorUniversidades({
                         ];
                       }
                       const numeros = ordenadas.map(u => fila.numero?.(u, ctx(u)) ?? null);
-                      // Compiten las que tienen dato (y en costos, solo las de 4 años si se mezclan).
-                      const compiten = numeros.filter((v, i): v is number =>
-                        v != null && !(fila.costo && mezclaNiveles && ordenadas[i].ICLEVEL !== '4-Year'));
+                      // Compiten las que tienen dato.
+                      const compiten = numeros.filter((v): v is number => v != null);
                       // Se marca solo si hay al menos dos valores y no son todos iguales.
                       const objetivo = fila.mejor && compiten.length >= 2 && new Set(compiten).size > 1
                         ? (fila.mejor === 'menor' ? Math.min(...compiten) : Math.max(...compiten))
                         : null;
-                      const esMejor = (i: number) => objetivo != null && numeros[i] === objetivo
-                        && !(fila.costo && mezclaNiveles && ordenadas[i].ICLEVEL !== '4-Year');
+                      const esMejor = (i: number) => objetivo != null && numeros[i] === objetivo;
                       // ¿Todas dicen lo mismo? Entonces en vez del ganador va "Igual en todas".
                       const valores = fila.numero ? numeros : ordenadas.map(u => fila.plano?.(u, ctx(u)) ?? null);
                       const todasIguales = n > 1 && valores.every(v => v != null) && new Set(valores).size === 1;
@@ -688,7 +676,7 @@ export function ComparadorUniversidades({
                       const celdas = ordenadas.map((u, i) => {
                         const contenido = fila.texto ? fila.texto(u, ctx(u)) : formatear(numeros[i], fila.formato);
                         const mejor = esMejor(i);
-                        const dif = ref && u !== ref ? diferencia(fila, u, ref, ctx(u), ctx(ref), mezclaNiveles) : null;
+                        const dif = ref && u !== ref ? diferencia(fila, u, ref, ctx(u), ctx(ref)) : null;
                         return (
                           <td key={claveUniversidad(u)} headers={celular ? `${idFila} mi-lista-uni-${i}` : undefined}
                             className={`numero${mejor ? ' comparar-mejor' : ''}${u === ref ? ' comparar-ref' : ''}`}>
@@ -732,7 +720,6 @@ export function ComparadorUniversidades({
             </div>
             <p className="fuente">
               Ranking: U.S. News {EDICION_USNEWS}. "~" = costo de vida estimado. Los costos son antes de becas.
-              {mezclaNiveles && ' En costos, los colleges de 2 años no compiten por "Mejor" con las universidades de 4 años: sus precios no son comparables.'}
               {' '}Fotos de Wikimedia Commons: el autor y la licencia de cada una están en su ficha.
             </p>
           </div>

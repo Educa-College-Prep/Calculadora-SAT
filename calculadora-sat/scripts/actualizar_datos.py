@@ -152,7 +152,8 @@ CAMPOS_API = {
     'C150_L4': 'latest.completion.completion_rate_less_than_4yr_150nt',
 }
 TEXTO = {'INSTNM', 'CITY', 'STABBR', 'NPCURL', 'INSTURL', 'CIPTITLE1', 'CIPTITLE2', 'CIPTITLE3', 'CIPTITLE4', 'CIPTITLE5', 'CIPTITLE6'}
-# Filtro del Colab: solo 4 y 2 años, y al menos 10 de estas columnas con dato.
+# Filtro del Colab: solo universidades de 4 años (desde dic. 2026 Educa quitó las de 2 años:
+# community colleges que no son lo que buscan sus alumnos), y al menos 10 de estas columnas con dato.
 NO_CUENTAN_PARA_FILTRO = {'MD_EARN_WNE_4YR', 'COUNT_WNE_4YR'}
 MINIMO_COLUMNAS_CON_DATO = 10
 # Las privadas con fines de lucro (CONTROL = 3) no entran: Educa no las recomienda a sus
@@ -684,7 +685,7 @@ def main():
     resumen_vacio = 0
     for fila in filas:
         u = {c: texto(fila[c]) if c in TEXTO else numero(fila[c]) for c in COLUMNAS + COLUMNAS_NUEVAS}
-        if u['ICLEVEL'] not in (1, 2) or u['CONTROL'] == CONTROL_CON_FINES_DE_LUCRO:
+        if u['ICLEVEL'] != 1 or u['CONTROL'] == CONTROL_CON_FINES_DE_LUCRO:
             continue
         if sum(u[c] is not None for c in columnas_filtro) < MINIMO_COLUMNAS_CON_DATO:
             continue

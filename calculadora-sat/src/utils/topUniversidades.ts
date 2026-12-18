@@ -21,7 +21,7 @@ function porPrestigio(a: Universidad, b: Universidad): number {
  * dónde vivir, y así quedan fuera las que son solo online.
  */
 const candidata = (u: Universidad) =>
-  u.USNEWS_ORDEN != null || (u.SAT_AVG != null && u.ICLEVEL === '4-Year' && u.ROOMBOARD_ON != null);
+  u.USNEWS_ORDEN != null || (u.SAT_AVG != null && u.ROOMBOARD_ON != null);
 
 /** Las mejores entre tus resultados, sin puntaje SAT (ver porPrestigio). */
 export function elegirTop(universidades: Universidad[], cantidad: number): Universidad[] {
