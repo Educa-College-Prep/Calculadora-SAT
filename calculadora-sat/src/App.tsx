@@ -18,7 +18,6 @@ import { ListaUniversidades } from './components/ListaUniversidades';
 import { FlujoPasos, PasoEnBurbuja } from './components/FlujoPasos';
 import { precargarListaFotos } from './utils/fotos';
 import { CARRERAS_COMUNES, TITULOS_PASOS } from './data/pasos';
-import { BurbujaMapa } from './components/BurbujaMapa';
 import { useArchivoCarreras, nombreCarrera } from './utils/salariosCarreras';
 import { resumirNombres } from './utils/formatters';
 import { DetalleUniversidad } from './components/DetalleUniversidad';
@@ -1075,9 +1074,6 @@ export default function App() {
             )}
           </div>
         </div>
-
-        <BurbujaMapa conteo={conteoPorEstado} universidades={universidades} seleccion={seleccionEstados}
-          excluidos={estadosExcluidos} onElegir={elegirEstados} onExcluir={excluirEstados} />
 
         {/* Cambiar una respuesta sin salir de los resultados (se abre tocando su chip). */}
         {pasoEnBurbuja != null && (
