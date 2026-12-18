@@ -56,11 +56,11 @@ export function CostosFinanciamiento({ uni }: { uni: Universidad }) {
     ? [
         { id: 'in', label: 'Residente del estado', matricula: matIn, netoReal: uni.NPT4_PUB ?? null, netoPorIngreso: porIngreso(uni, 'PUB'), nota: null },
         { id: 'out', label: 'Otro estado (EE.UU.)', matricula: matOut, netoReal: null, netoPorIngreso: [], nota: 'Los alumnos de otros estados pagan la matrícula más alta y no reciben becas estatales.' },
-        { id: 'intl', label: 'Internacional', matricula: matOut, netoReal: null, netoPorIngreso: [], nota: notaIntl },
+        { id: 'intl', label: 'Internacional', matricula: matOut, netoReal: null, netoPorIngreso: [], nota: null },
       ]
     : [
         { id: 'us', label: 'EE.UU.', matricula: matUS, netoReal: uni.NPT4_PRIV ?? uni.NPT4_PUB ?? null, netoPorIngreso: porIngreso(uni, 'PRIV').length ? porIngreso(uni, 'PRIV') : porIngreso(uni, 'PUB'), nota: null },
-        { id: 'intl', label: 'Internacional', matricula: matUS, netoReal: null, netoPorIngreso: [], nota: notaIntl },
+        { id: 'intl', label: 'Internacional', matricula: matUS, netoReal: null, netoPorIngreso: [], nota: null },
       ];
 
   const [perfilElegido] = usePerfil();
@@ -124,7 +124,11 @@ export function CostosFinanciamiento({ uni }: { uni: Universidad }) {
                 <p className="fuente"><strong>Dato oficial</strong> de College Scorecard (Departamento de Educación de EE.UU.){anioNeto && `, año ${anioNeto}`}.</p>
               </div>
             ) : p.id === 'out' || p.id === 'intl' ? (
-              <p className="ayuda">El gobierno de EE.UU. no publica un precio después de becas para este perfil. Sin becas, pagarías el costo total anual.</p>
+              <>
+                <p className="ayuda">El gobierno de EE.UU. no publica un precio después de becas para este perfil.</p>
+                {/* Texto normal y no aviso: no es una advertencia, simplemente no reciben esa ayuda. */}
+                {p.id === 'intl' && <p className="ayuda">{notaIntl}</p>}
+              </>
             ) : (
               <p className="ayuda">No hay un costo después de becas publicado para esta universidad.</p>
             )}
