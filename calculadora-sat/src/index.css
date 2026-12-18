@@ -2552,11 +2552,30 @@ html { scroll-padding-top: calc(var(--alto-barra, 0px) + var(--alto-niveles, 0px
 /* Perfil (de dónde eres) y orden: encima de la tabla, porque cambian lo que muestra.
    Cada control lleva su etiqueta arriba y la fila se alinea por arriba (los tres miden 50px). */
 .mi-lista-controles {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 16px 24px;
-  margin-bottom: 20px;
+  /* Dos columnas parejas: arriba Tu SAT y el orden; abajo las dos preguntas del perfil. Todas las
+     etiquetas tienen el mismo estilo y todos los controles miden lo mismo, así quedan alineados. */
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-areas: "puntaje orden" "estatus vive";
+  align-items: start;
+  gap: 14px 32px;
+  margin-bottom: 16px;
+}
+.mi-lista-control-puntaje { grid-area: puntaje; }
+.mi-lista-orden { grid-area: orden; }
+/* Las preguntas del perfil son celdas más de la grilla: sus envoltorios no cuentan. */
+.mi-lista-control-perfil, .mi-lista-control-perfil .perfil-preguntas { display: contents; }
+.mi-lista-control-perfil .perfil-pregunta { gap: 6px; }
+.mi-lista-control-perfil .perfil-pregunta:first-child { grid-area: estatus; }
+.mi-lista-control-perfil .perfil-pregunta:last-child { grid-area: vive; }
+/* El mismo título que "Tu SAT" y "Ordenar por". */
+.mi-lista-control-perfil .perfil-pregunta-titulo { font-size: 13px; font-weight: 600; color: var(--grafito-suave); }
+.mi-lista-control-perfil .perfil-pregunta-titulo .ayuda-tooltip { vertical-align: middle; margin-top: -3px; }
+/* Más angosta, cada pregunta a todo el ancho (el selector de estado no entra al lado). */
+@media (max-width: 1100px) {
+  .mi-lista-controles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "puntaje orden" "estatus estatus" "vive vive"; gap: 12px; }
+  .mi-lista-controles .mi-lista-puntaje, .mi-lista-controles .mi-lista-puntaje .total-sat, .mi-lista-controles .mi-lista-orden select { width: 100%; }
+  .mi-lista-controles .mi-lista-puntaje .total-sat { max-width: 300px; }
 }
 .mi-lista-control { display: flex; flex-direction: column; gap: 6px; }
 .mi-lista-control-puntaje { flex: 0 0 auto; }
@@ -2945,59 +2964,14 @@ html { scroll-padding-top: calc(var(--alto-barra, 0px) + var(--alto-niveles, 0px
 .mi-lista-titulo-fila { align-items: center; }
 .mi-lista-titulo { font-size: clamp(28px, 3.2vw, 40px); }
 .mi-lista-titulo-fila .banda-subtitulo { margin-top: 4px; font-size: 15px; }
-.mi-lista-controles { gap: 10px 20px; margin-bottom: 12px; }
 .comparar-foto { max-width: 200px; margin-bottom: 10px; }
 .comparar-uni { padding-block: 12px 14px; }
-
-/* Cuando la barra no cabe, pasa a dos líneas parejas: Tu SAT y Ordenar por arriba, el perfil
-   a todo el ancho debajo. Nunca queda "Ordenar por" solo en una línea. Con el selector de
-   estado el perfil ocupa más, así que la barra se parte antes (hasta 1180px); sin él, los
-   tres controles caben en una fila hasta 940px. */
-@media (max-width: 940px) {
-  .mi-lista-controles {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "puntaje orden" "perfil perfil";
-    align-items: start;
-    gap: 10px 12px;
-  }
-  .mi-lista-control-puntaje { grid-area: puntaje; }
-  .mi-lista-control-perfil { grid-area: perfil; }
-  .mi-lista-orden { grid-area: orden; }
-  .mi-lista-puntaje, .mi-lista-puntaje .total-sat, .mi-lista-orden select { width: 100%; }
-  .mi-lista-puntaje .total-sat { max-width: 300px; }
-}
-@media (min-width: 941px) and (max-width: 1180px) {
-  .mi-lista-controles:has(.perfil-estado) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "puntaje orden" "perfil perfil";
-    align-items: start;
-    gap: 10px 12px;
-  }
-  .mi-lista-controles:has(.perfil-estado) .mi-lista-control-puntaje { grid-area: puntaje; }
-  .mi-lista-controles:has(.perfil-estado) .mi-lista-control-perfil { grid-area: perfil; }
-  .mi-lista-controles:has(.perfil-estado) .mi-lista-orden { grid-area: orden; }
-  .mi-lista-controles:has(.perfil-estado) .mi-lista-puntaje,
-  .mi-lista-controles:has(.perfil-estado) .mi-lista-puntaje .total-sat,
-  .mi-lista-controles:has(.perfil-estado) .mi-lista-orden select { width: 100%; }
-  .mi-lista-controles:has(.perfil-estado) .mi-lista-puntaje .total-sat { max-width: 300px; }
-}
 
 @media (max-width: 640px) {
   .mi-lista > .banda:not(.banda-contacto) { padding-block: 14px; }
   .mi-lista-titulo-fila .banda-subtitulo { font-size: 14px; }
-  /* Tu SAT y Ordenar por lado a lado; el perfil, a todo el ancho debajo. */
-  .mi-lista-controles {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "puntaje orden" "perfil perfil";
-    align-items: start;
-    gap: 10px 12px;
-  }
-  .mi-lista-control-puntaje { grid-area: puntaje; }
-  .mi-lista-control-perfil { grid-area: perfil; }
-  .mi-lista-orden { grid-area: orden; }
+  /* La grilla de los controles es la de arriba (hasta 1100px): Tu SAT y orden lado a lado, cada
+     pregunta del perfil a todo el ancho. */
   .mi-lista-puntaje .total-sat { width: 100%; }
   .mi-lista-puntaje-listo { min-width: 0; }
   .mi-lista-orden select { width: 100%; padding-left: 16px; }
