@@ -9,6 +9,7 @@ import { MiniBarChart } from './MiniBarChart';
 import { Pestanas } from './Pestanas';
 import { useFuentesDatos } from '../utils/fuentesDatos';
 import { usePerfil, esInternacional, pagaComoDelEstado } from '../utils/perfil';
+import { NOMBRES_ESTADOS } from '../utils/estados';
 
 type PerfilId = 'in' | 'out' | 'us' | 'intl';
 
@@ -52,9 +53,12 @@ export function CostosFinanciamiento({ uni }: { uni: Universidad }) {
 
   const notaIntl = 'Los internacionales no reciben ayuda del gobierno de EE.UU. Algunas universidades dan becas a extranjeros: consúltalo con su oficina de ayuda financiera.';
 
+  // Con el nombre del estado ("Residente de California"): así se entiende de qué estado hay que ser.
+  const residenteDe = uni.STABBR && NOMBRES_ESTADOS[uni.STABBR] ? `Residente de ${NOMBRES_ESTADOS[uni.STABBR]}` : 'Residente del estado';
+
   const perfiles: Perfil[] = hayDistincionEstado
     ? [
-        { id: 'in', label: 'Residente del estado', matricula: matIn, netoReal: uni.NPT4_PUB ?? null, netoPorIngreso: porIngreso(uni, 'PUB'), nota: null },
+        { id: 'in', label: residenteDe, matricula: matIn, netoReal: uni.NPT4_PUB ?? null, netoPorIngreso: porIngreso(uni, 'PUB'), nota: null },
         { id: 'out', label: 'Otro estado (EE.UU.)', matricula: matOut, netoReal: null, netoPorIngreso: [], nota: 'Los alumnos de otros estados pagan la matrícula más alta y no reciben becas estatales.' },
         { id: 'intl', label: 'Internacional', matricula: matOut, netoReal: null, netoPorIngreso: [], nota: notaIntl },
       ]
