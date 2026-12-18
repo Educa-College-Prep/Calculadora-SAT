@@ -15,7 +15,7 @@ import { posicionUSNews } from './data/rankingUSNews';
 import { useMiLista, claveUniversidad, publicarCantidadMiLista } from './utils/useMiLista';
 import type { TipoControl } from './utils/tipoControl';
 import { ListaUniversidades } from './components/ListaUniversidades';
-import { FlujoPasos, PasoEnBurbuja } from './components/FlujoPasos';
+import { PasoEnBurbuja } from './components/FlujoPasos';
 import { precargarListaFotos } from './utils/fotos';
 import { CARRERAS_COMUNES, TITULOS_PASOS } from './data/pasos';
 import { useArchivoCarreras, nombreCarrera } from './utils/salariosCarreras';
@@ -29,7 +29,6 @@ import { AvisoFuentes } from './components/AvisoFuentes';
 import { usePresencia } from './utils/usePresencia';
 import { EVENTO_INICIO, EVENTO_MI_LISTA, EVENTO_VISTA, ID_BUSCADOR_BARRA } from './components/BarraEduca';
 import { createPortal } from 'react-dom';
-import type { Sugerencia } from './components/FlujoPasos';
 import { PRESUPUESTOS } from './data/pasos';
 
 /** Opción del filtro "¿Piden el SAT?" → valor de ADMCON7 (política de puntajes de IPEDS). */
@@ -94,10 +93,9 @@ export default function App() {
   /** "Aún no lo presento" en el paso del SAT: solo cambia cómo se resume, no filtra nada. */
   const [satNoRendido, setSatNoRendido] = useState(false);
 
-  // "Cuéntanos de ti" en 4 pasos (1 a 4) y después los resultados (5). Quien llega con filtros en
-  // la URL (un enlace compartido, una recarga) ya respondió: va directo a los resultados.
-  const [paso, setPaso] = useState<number>(() => (new URLSearchParams(window.location.search).toString() ? 5 : 1));
-  const enPasos = paso <= 4;
+  // La portada abre directo en los resultados, con la lista completa (como si se hubieran saltado
+  // todos los pasos). Los pasos de "Cuéntanos de ti" quedan solo como la burbuja que se abre al
+  // tocar una respuesta para cambiarla (PasoEnBurbuja); el recorrido de 4 pasos se quitó.
 
   const [puntajeMath, setPuntajeMath] = useState<number>(inicial.puntajeMath);
   const [puntajeLectura, setPuntajeLectura] = useState<number>(inicial.puntajeLectura);
@@ -224,7 +222,8 @@ export default function App() {
   }, [inicial]);
 
   // El archivo de carreras se baja recién al abrir los pasos o al elegir una carrera.
-  const archivoCarreras = useArchivoCarreras(enPasos || carreras.length > 0);
+  // El archivo de carreras se pide al abrir el paso de la carrera (para buscarla) o si ya hay elegidas.
+  const archivoCarreras = useArchivoCarreras(pasoEnBurbuja === 1 || carreras.length > 0);
   /**
    * UNITID → (CIP → salario: a 4 años si lo hay, si no a 1 año; null si no lo publica). Están
    * todas las carreras de bachiller que ofrece cada universidad, publiquen salario o no.
@@ -581,76 +580,6 @@ export default function App() {
     return conteo;
   }, [universidadesSinUbicacion]);
 
-  /**
-   * Cuando en los pasos quedan pocas (10 o menos), una salida: qué respuesta cambiar y cuántas
-   * encajarían, con un botón que lo hace. Se prueba cada respuesta por separado y se ofrece la que
-   * más suma. Mismo criterio que el filtro de arriba para los casos que importan aquí (lo que no se
-   * sabe se queda), sin la búsqueda por nombre ni los niveles, que no son parte de los pasos.
-   */
-  const sugerencia = useMemo((): Sugerencia | null => {
-    if (!enPasos || universidades.length === 0 || universidadesFiltradas.length > 10) return null;
-    type Prueba = Pick<typeof filtros, 'estado' | 'estados' | 'excluidos' | 'carreras' | 'precio' | 'politica' | 'sat'>;
-    const encaja = (u: Universidad, f: Prueba) => {
-      if (ocultarSoloCiudadanos && soloCiudadanos(u)) return false;
-      if (filtros.tipos.length > 0) {
-        const tipo = tipoControl(u.CONTROL);
-        if (tipo == null || !filtros.tipos.includes(tipo)) return false;
-      }
-      if (f.sat > 0 && alcanzable(u, f.sat) === false) return false;
-      if (f.precio < PRECIO_MAXIMO_SLIDER && u.COSTO_ANUAL != null && u.COSTO_ANUAL > f.precio) return false;
-      if (f.politica !== 'todos' && !(f.politica === 'no-exige'
-        ? u.ADMCON7 != null && NO_EXIGEN_SAT.includes(u.ADMCON7)
-        : u.ADMCON7 === POLITICA_SAT[f.politica])) return false;
-      if (f.estado !== 'todos' && u.STABBR !== f.estado) return false;
-      if (f.estados.length > 0 && !enLugares(f.estados, u.STABBR)) return false;
-      if (f.excluidos.length > 0 && enLugares(f.excluidos, u.STABBR)) return false;
-      if (f.carreras.length > 0 && carrerasPorUnitid.size > 0) {
-        const deUni = u.UNITID != null ? carrerasPorUnitid.get(u.UNITID) : undefined;
-        if (deUni ? !f.carreras.some(c => deUni.has(c)) : !(u.HIGHDEG === 'Bachiller' || u.HIGHDEG === 'Posgrado')) return false;
-      }
-      return true;
-    };
-    const contar = (cambio: Partial<Prueba>) => {
-      const f = { ...filtros, ...cambio };
-      let n = 0;
-      for (const u of universidades) if (encaja(u, f)) n++;
-      return n;
-    };
-
-    const opciones: { n: number; texto: string; boton: string; aplicar: () => void }[] = [];
-    if (filtros.precio < PRECIO_MAXIMO_SLIDER) {
-      const mayor = PRESUPUESTOS.find(p => p > filtros.precio);
-      const precio = mayor ?? PRECIO_MAXIMO_SLIDER;
-      const n = contar({ precio });
-      opciones.push({ n, texto: mayor ? `Si subes el presupuesto a $${mayor.toLocaleString('en-US')}, encajan ${n.toLocaleString('en-US')}.`
-        : `Sin límite de presupuesto, encajan ${n.toLocaleString('en-US')}.`,
-        boton: mayor ? 'Subirlo' : 'Quitar el límite', aplicar: () => setPrecioMaximo(precio) });
-    }
-    if (filtros.estado !== 'todos' || filtros.estados.length > 0) {
-      const n = contar({ estado: 'todos', estados: [] });
-      opciones.push({ n, texto: `En todo EE. UU., encajan ${n.toLocaleString('en-US')}.`, boton: 'Ver todo EE. UU.', aplicar: () => elegirEstados([]) });
-    }
-    if (filtros.excluidos.length > 0) {
-      const n = contar({ excluidos: [] });
-      opciones.push({ n, texto: `Sin descartar estados, encajan ${n.toLocaleString('en-US')}.`, boton: 'Volver a incluirlos', aplicar: () => excluirEstados([]) });
-    }
-    if (filtros.carreras.length > 0) {
-      const n = contar({ carreras: [] });
-      opciones.push({ n, texto: `Con cualquier carrera, encajan ${n.toLocaleString('en-US')}.`, boton: 'Quitar la carrera', aplicar: () => setCarreras([]) });
-    }
-    if (filtros.politica !== 'todos') {
-      const n = contar({ politica: 'todos' });
-      opciones.push({ n, texto: `Sumando las que piden el SAT, encajan ${n.toLocaleString('en-US')}.`, boton: 'Sumarlas', aplicar: () => setExigirSAT('todos') });
-    }
-    const mejor = opciones.filter(o => o.n > universidadesFiltradas.length).sort((a, b) => b.n - a.n)[0];
-    if (!mejor) return null;
-    return {
-      texto: `${universidadesFiltradas.length === 0 ? 'Ninguna encaja por ahora.' : '¿Quieres más opciones?'} ${mejor.texto}`,
-      boton: mejor.boton,
-      aplicar: mejor.aplicar,
-    };
-  }, [enPasos, universidades, universidadesFiltradas.length, filtros, carrerasPorUnitid, elegirEstados, excluirEstados, ocultarSoloCiudadanos]);
-
   // Para "Por ahora encajan": de las que encajan (todas ofrecen la carrera, o no se sabe), cuántas publican su salario.
   const conDatoCarrera = useMemo(() => {
     if (filtros.carreras.length === 0 || carrerasPorUnitid.size === 0) return null;
@@ -678,11 +607,6 @@ export default function App() {
       { duration: 400, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
     );
   }, [lugarFiltrado]);
-  /** Pasar de un paso a otro (o a los resultados) empieza arriba de la página. */
-  const irAPaso = useCallback((n: number) => {
-    setPaso(n);
-    window.scrollTo(0, 0);
-  }, []);
   /**
    * Tocar una respuesta en los resultados: abre su paso en una burbuja encima de la lista. Es una
    * entrada del historial, así el "atrás" del celular (o del navegador) la cierra en vez de salir
@@ -754,7 +678,7 @@ export default function App() {
 
   // La barra de Educa vive fuera de React (#barra): se le dice en qué vista está, para que en la
   // ficha diga "Comparar Mi lista" (CSS con html[data-vista]) y esconda su buscador desplegado.
-  const vistaActual = universidadSeleccionada ? 'ficha' : viendoMiLista ? 'mi-lista' : enPasos ? 'pasos' : 'resultados';
+  const vistaActual = universidadSeleccionada ? 'ficha' : viendoMiLista ? 'mi-lista' : 'resultados';
   useEffect(() => {
     document.documentElement.dataset.vista = vistaActual;
     window.dispatchEvent(new Event(EVENTO_VISTA));
@@ -921,16 +845,6 @@ export default function App() {
       exigirSAT, setExigirSAT, conteoPolitica,
     };
 
-    // Los 4 pasos de "Cuéntanos de ti": quien entra por primera vez.
-    if (enPasos) {
-      return (
-        <FlujoPasos {...respuestasPasos}
-          paso={paso} setPaso={irAPaso} onTerminar={() => irAPaso(5)}
-          encajan={universidadesFiltradas.length} conCarrera={conDatoCarrera} sugerencia={sugerencia}
-        />
-      );
-    }
-
     const verMuyPorEncima = () => {
       setVerEncimaDe(filtros.sat);
       setNivelesSAT([]);
@@ -1092,8 +1006,7 @@ export default function App() {
   return (
     <>
       {vista}
-      {/* En los pasos no hay pie: la barra de "Por ahora encajan" va pegada al borde de abajo. */}
-      {!(enPasos && !universidadSeleccionada && !viendoMiLista) && <AvisoFuentes />}
+      <AvisoFuentes />
       {huecoBuscador && conBuscadorArriba && createPortal(
         <Buscador
           busquedaNombre={busquedaNombre} setBusquedaNombre={setBusquedaNombre}
@@ -1104,8 +1017,7 @@ export default function App() {
           etiqueta="¿Ya sabes a cuál quieres ir? Búscala" etiquetaOculta
           placeholder="¿Ya sabes a cuál quieres ir? Búscala"
           compacto
-          // En los pasos el nombre no queda escrito: no es un filtro de los pasos y movía el contador.
-          conservarTexto={!enPasos}
+          conservarTexto
         />,
         huecoBuscador,
       )}
