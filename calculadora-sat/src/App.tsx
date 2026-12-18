@@ -370,7 +370,7 @@ export default function App() {
 
       // Rango de SAT promedio: se muestran solo las que lo publican y cae en el rango (decisión de
       // Educa: quien elige un rango quiere ver ese grupo). Las que no lo publican porque no lo piden
-      // (no lo toman en cuenta, opcional o admisión abierta) se suman con el botón, marcadas y al
+      // (no lo toman en cuenta u opcional) se suman con el botón, marcadas y al
       // final; las demás sin SAT (casi ninguna: huecos de datos) no se muestran.
       let ocultaSinSAT = false;
       if (satRango) {
