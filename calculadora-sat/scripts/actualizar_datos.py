@@ -683,9 +683,15 @@ def main():
     universidades = []
     sin_costo_ni_salario = 0
     resumen_vacio = 0
+    abiertas = set()
     for fila in filas:
         u = {c: texto(fila[c]) if c in TEXTO else numero(fila[c]) for c in COLUMNAS + COLUMNAS_NUEVAS}
         if u['ICLEVEL'] != 1 or u['CONTROL'] == CONTROL_CON_FINES_DE_LUCRO:
+            continue
+        # Las de admisión abierta (aceptan a todo el que terminó el colegio) tampoco entran: son
+        # sobre todo online o ex community colleges, no lo que buscan los alumnos de Educa (dic. 2026).
+        if u['OPENADMP'] == 1:
+            abiertas.add(u['UNITID'])
             continue
         if sum(u[c] is not None for c in columnas_filtro) < MINIMO_COLUMNAS_CON_DATO:
             continue
@@ -700,7 +706,9 @@ def main():
         u.update(ipeds_de(u['UNITID']))
         universidades.append(u)
 
-    principales = {u['UNITID'] for u in universidades}
+    # Las de admisión abierta cuentan como principales: sus sedes vacías (que no informan si son
+    # abiertas) se van con ellas, en vez de entrar solas por no tener ya su campus en la web.
+    principales = {u['UNITID'] for u in universidades} | abiertas
     def es_sede_vacia(u):
         return (u['UNITID'] > 999_999 and u['UNITID'] // 100 in principales
                 and not u['UGDS'] and all(u[c] is None for c in COLUMNAS_SEDE_VACIA))

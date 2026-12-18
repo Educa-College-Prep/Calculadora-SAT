@@ -590,7 +590,7 @@ function PasoSAT({ satRango, setSatRango, universidades }: {
         <h1 id="paso-titulo" className="flujo-titulo" tabIndex={-1}>¿Qué SAT promedio buscas?</h1>
         <InfoTooltip sobre="el SAT" texto={AYUDA_SAT} />
       </div>
-      <p className="flujo-subtitulo">El puntaje SAT promedio de los alumnos de cada universidad. Las que no publican puntajes se quedan, al final.</p>
+      <p className="flujo-subtitulo">El puntaje SAT promedio de los alumnos de cada universidad. En los resultados también puedes sumar las que no piden el SAT.</p>
 
       <div className="sat-rango">
         <p className="sat-rango-valor" aria-live="polite">

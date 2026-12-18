@@ -33,6 +33,8 @@ export interface FiltrosURL {
   exigirSAT: string;
   /** Rango de SAT promedio de las universidades (desde, hasta); null = cualquiera. */
   satRango: [number, number] | null;
+  /** Con un rango elegido, sumar también las que no publican SAT porque no lo piden. */
+  satSinRequisito: boolean;
   niveles: Nivel[];
   tipos: TipoControl[];
   precio: number;
@@ -53,6 +55,7 @@ export const FILTROS_URL_VACIOS: FiltrosURL = {
   puntajeSoloTotal: 0,
   exigirSAT: 'todos',
   satRango: null,
+  satSinRequisito: false,
   niveles: [],
   tipos: [],
   precio: PRECIO_MAXIMO_SLIDER,
@@ -168,6 +171,7 @@ export function leerFiltrosDeURL(search: string): FiltrosURL {
     puntajeSoloTotal: mate > 0 && lectura > 0 ? 0 : total,
     exigirSAT: OPCIONES_POLITICA.includes(politica) ? politica : FILTROS_URL_VACIOS.exigirSAT,
     satRango: satMin != null && satMax != null && satMin <= satMax ? [satMin, satMax] : null,
+    satSinRequisito: p.get('satsin') === '1',
     // Los niveles solo tienen sentido con un puntaje: sin él ninguna universidad se puede
     // clasificar y la lista quedaría vacía.
     niveles: (mate > 0 && lectura > 0) || total > 0 ? listaDeNiveles(p.get('nivel')) : [],
@@ -193,6 +197,7 @@ export function urlDeFiltros(f: FiltrosURL): string {
   if (f.puntajeSoloTotal > 0) p.set('sat', String(f.puntajeSoloTotal));
   if (f.exigirSAT !== 'todos') p.set('pide', f.exigirSAT);
   if (f.satRango) { p.set('satmin', String(f.satRango[0])); p.set('satmax', String(f.satRango[1])); }
+  if (f.satRango && f.satSinRequisito) p.set('satsin', '1');
   if (f.niveles.length > 0) p.set('nivel', f.niveles.map(n => NIVEL_A_URL[n]).join(','));
   if (f.tipos.length > 0) p.set('tipo', [...f.tipos].sort().join(','));
   if (f.precio < PRECIO_MAXIMO_SLIDER) p.set('precio', String(f.precio));
