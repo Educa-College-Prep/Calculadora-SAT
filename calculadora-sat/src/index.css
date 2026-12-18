@@ -3144,6 +3144,11 @@ html { scroll-padding-top: calc(var(--alto-barra, 0px) + var(--alto-niveles, 0px
 .flujo-campo { display: flex; flex-direction: column; gap: 6px; max-width: 520px; font-size: 14px; font-weight: 500; }
 .flujo-campo input { min-height: 48px; font-weight: 400; }
 
+/* Paso del SAT: "O escribe otro rango", dos casillas cortas lado a lado. */
+.flujo-rango-sat { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+.flujo-rango-campos { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.flujo-rango-campos label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--tinta-fuerte); }
+.flujo-rango-campos input { width: 112px; min-height: 44px; font-size: 16px; }
 .flujo-presupuestos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .flujo-caja {
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px;

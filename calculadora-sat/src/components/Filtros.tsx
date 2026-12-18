@@ -3,8 +3,6 @@ import type { ReactNode } from 'react';
 import { InfoTooltip } from './InfoTooltip';
 import { glosarioCampos } from '../utils/glosarioCampos';
 import type { TipoControl } from '../utils/tipoControl';
-import { NIVELES, AYUDA_NIVELES } from '../utils/nivelSAT';
-import type { Nivel } from '../utils/nivelSAT';
 
 /** Qué significa cada opción de "¿Piden el SAT?", para que no se confundan opcional y no considerado. */
 const EXPLICACION_POLITICA: Record<string, string> = {
@@ -44,13 +42,8 @@ interface Props {
   /** Nombres de los filtros activos; el botón "Limpiar" muestra cuántos son y cuáles. */
   filtrosActivos: readonly string[];
   onLimpiar: () => void;
-  /** Cuántos resultados hay de cada nivel (alta probabilidad, intermedia, baja); null sin puntaje. */
-  conteoNiveles: Record<Nivel, number> | null;
   /** Cuántos resultados quedarían con cada opción de "¿Piden el SAT?", con los demás filtros aplicados. */
   conteoPolitica: Record<string, number>;
-  /** Niveles marcados; vacío = todos. */
-  nivelesSAT: Nivel[];
-  setNivelesSAT: (v: Nivel[]) => void;
   /** En celular el mapa va en una capa aparte: esto la abre. undefined en pantallas anchas. */
   onAbrirMapa?: () => void;
   /** false = el puntaje SAT no va en la hoja (la portada lo muestra en su banda de arriba). */
@@ -438,9 +431,7 @@ export function Filtros({
   tiposUniversidad, setTiposUniversidad,
   precioMaximo, setPrecioMaximo,
   filtrosActivos, onLimpiar,
-  conteoNiveles,
   conteoPolitica,
-  nivelesSAT, setNivelesSAT,
   onAbrirMapa,
   conPuntaje = true,
   variosEstados = null,
@@ -552,30 +543,6 @@ export function Filtros({
           ]}
         />
         <p className="ayuda politica-explicacion">{EXPLICACION_POLITICA[exigirSAT]}</p>
-      </Seccion>
-
-      {/* Se marcan una o varias; sin marcar, se muestran todas. Solo con puntaje,
-          porque sin él no hay con qué comparar. */}
-      <Seccion titulo="Tus posibilidades de entrar" ayuda={AYUDA_NIVELES}>
-        <div className="burbujas">
-          {NIVELES.map(({ nivel }) => (
-            <Casilla
-              key={nivel}
-              marcada={!!conteoNiveles && nivelesSAT.includes(nivel)}
-              deshabilitada={!conteoNiveles || (conteoNiveles[nivel] === 0 && !nivelesSAT.includes(nivel))}
-              onCambio={() => setNivelesSAT(nivelesSAT.includes(nivel) ? nivelesSAT.filter(n => n !== nivel) : [...nivelesSAT, nivel])}
-              texto={
-                <>
-                  {nivel}
-                  {conteoNiveles && <span className="nivel-opcion-cuenta numero">{conteoNiveles[nivel].toLocaleString('en-US')}</span>}
-                </>
-              }
-            />
-          ))}
-        </div>
-        <p className="ayuda">
-          {conteoNiveles ? 'Sin marcar, se muestran todas.' : 'Pon tu puntaje SAT para ver en cuáles tienes más posibilidades de entrar.'}
-        </p>
       </Seccion>
 
       {/* TIPO */}

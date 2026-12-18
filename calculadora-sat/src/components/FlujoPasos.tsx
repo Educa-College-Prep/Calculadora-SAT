@@ -15,6 +15,7 @@ import { CARRERAS_COMUNES, PRESUPUESTOS, TITULOS_PASOS } from '../data/pasos';
 import { FichaEstado } from './FichaEstado';
 import { TextoFuentes } from './AvisoFuentes';
 import { InfoTooltip } from './InfoTooltip';
+import { satPromedio, RANGOS_SAT } from '../utils/nivelSAT';
 
 const minusculasSinTildes = (texto: string) => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const dinero = (n: number) => `$${n.toLocaleString('en-US')}`;
@@ -52,13 +53,9 @@ interface Props {
   /** Eligió "Más de $80,000" (sin tope, como "Aún no sé", pero es una respuesta). */
   masDeTope: boolean;
   setMasDeTope: (valor: boolean) => void;
-  satTotal: number;
-  setSatTotal: (total: number) => void;
-  satNoRendido: boolean;
-  setSatNoRendido: (valor: boolean) => void;
-  exigirSAT: string;
-  setExigirSAT: (valor: string) => void;
-  conteoPolitica: Record<string, number>;
+  /** Rango de SAT promedio de las universidades (desde, hasta); null = cualquiera. */
+  satRango: [number, number] | null;
+  setSatRango: (rango: [number, number] | null) => void;
 }
 
 /**
@@ -99,13 +96,13 @@ function useNumeroAnimado(valor: number): number {
  */
 export function FlujoPasos(props: Props) {
   const { paso, setPaso, onTerminar, universidades, encajan, conCarrera, sugerencia,
-    carreras, archivoCarreras, estados, excluidos, precio, masDeTope, satTotal, satNoRendido, exigirSAT } = props;
+    carreras, archivoCarreras, estados, excluidos, precio, masDeTope, satRango } = props;
 
   const siguiente = () => (paso < 4 ? setPaso(paso + 1) : onTerminar());
   // "Saltar" solo cuando el paso no tiene respuesta: con algo elegido hacía lo mismo que Siguiente
   // pero conservando lo elegido, y eso engañaba.
   const respondido = [carreras.length > 0, estados.length > 0 || excluidos.length > 0, precio < PRECIO_MAXIMO_SLIDER || masDeTope,
-    satTotal > 0 || satNoRendido || exigirSAT !== 'todos'][paso - 1];
+    satRango != null][paso - 1];
 
   // Hacia dónde entra el paso nuevo: desde la derecha al avanzar, desde la izquierda al volver.
   // Se calcula al cambiar de paso, durante el render (sin esperar un efecto que lo dibuje tarde).
@@ -224,7 +221,7 @@ export function FlujoPasos(props: Props) {
 /** Lo que necesita cada paso para dibujarse (sin la barra de abajo ni el recorrido). */
 type PropsContenido = Pick<Props, 'paso' | 'universidades' | 'conteoEstados' | 'carreras' | 'setCarreras' | 'archivoCarreras'
   | 'estados' | 'setEstados' | 'excluidos' | 'setExcluidos' | 'precio' | 'setPrecio' | 'masDeTope' | 'setMasDeTope'
-  | 'satTotal' | 'setSatTotal' | 'satNoRendido' | 'setSatNoRendido' | 'exigirSAT' | 'setExigirSAT' | 'conteoPolitica'>;
+  | 'satRango' | 'setSatRango'>;
 
 /** La pregunta de un paso: la usan los pasos y la burbuja de los resultados. */
 function ContenidoPaso(p: PropsContenido) {
@@ -240,8 +237,7 @@ function ContenidoPaso(p: PropsContenido) {
           universidades={p.universidades} />
       )}
       {p.paso === 4 && (
-        <PasoSAT satTotal={p.satTotal} setSatTotal={p.setSatTotal} satNoRendido={p.satNoRendido} setSatNoRendido={p.setSatNoRendido}
-          exigirSAT={p.exigirSAT} setExigirSAT={p.setExigirSAT} conteoPolitica={p.conteoPolitica} />
+        <PasoSAT satRango={p.satRango} setSatRango={p.setSatRango} universidades={p.universidades} />
       )}
     </>
   );
@@ -257,7 +253,7 @@ function ContenidoPaso(p: PropsContenido) {
 export function PasoEnBurbuja(props: PropsContenido & { encajan: number; onCerrar: () => void }) {
   const { paso, encajan, onCerrar, universidades } = props;
   /** El nombre corto de cada paso, para la cabecera de la burbuja. */
-  const NOMBRES_PASO_BURBUJA = ['Carrera', 'Dónde', 'Presupuesto', 'Tu SAT'];
+  const NOMBRES_PASO_BURBUJA = ['Carrera', 'Dónde', 'Presupuesto', 'SAT promedio'];
   const encajanAnimado = useNumeroAnimado(encajan);
 
   // Al abrir, el foco va a la pregunta (el lector de pantalla la anuncia); al cerrar, se devuelve
@@ -572,56 +568,66 @@ function PasoPresupuesto({ precio, setPrecio, masDeTope, setMasDeTope, universid
 /** Qué es el SAT, para quien nunca lo escuchó (la "?" del título del paso 4). */
 const AYUDA_SAT = 'El SAT es un examen de matemática y de lectura y redacción, en inglés, que piden muchas universidades de EE. UU. para admitir estudiantes. El puntaje va de 400 a 1600 y se puede dar varias veces, también desde fuera de EE. UU. Hoy muchas universidades lo dejan opcional o no lo toman en cuenta.';
 
-function PasoSAT({ satTotal, setSatTotal, satNoRendido, setSatNoRendido, exigirSAT, setExigirSAT, conteoPolitica }: {
-  satTotal: number; setSatTotal: (t: number) => void; satNoRendido: boolean; setSatNoRendido: (v: boolean) => void;
-  exigirSAT: string; setExigirSAT: (v: string) => void; conteoPolitica: Record<string, number>;
+function PasoSAT({ satRango, setSatRango, universidades }: {
+  satRango: [number, number] | null; setSatRango: (r: [number, number] | null) => void; universidades: Universidad[];
 }) {
-  // Lo que se escribe se guarda tal cual mientras se tipea; el filtro solo usa un total válido.
-  const [texto, setTexto] = useState(satTotal > 0 ? String(satTotal) : '');
-  const escribir = (valor: string) => {
-    const limpio = valor.replace(/\D/g, '').slice(0, 4);
-    setTexto(limpio);
-    setSatNoRendido(false);
-    const n = Number(limpio);
-    setSatTotal(n >= 400 && n <= 1600 ? n : 0);
+  // Cuántas universidades tienen el SAT promedio en cada rango (de todas, como en el presupuesto).
+  const promedios = useMemo(() => universidades.map(satPromedio).filter((p): p is number => p != null), [universidades]);
+  const cuantas = (desde: number, hasta: number) => promedios.filter(p => p >= desde && p <= hasta).length;
+  const esFijo = satRango != null && RANGOS_SAT.some(r => r.desde === satRango[0] && r.hasta === satRango[1]);
+  // "Otro rango": lo escrito se guarda tal cual mientras se tipea; el filtro solo usa un rango válido.
+  const [desde, setDesde] = useState(satRango && !esFijo ? String(satRango[0]) : '');
+  const [hasta, setHasta] = useState(satRango && !esFijo ? String(satRango[1]) : '');
+  // Se aplica en cuanto los dos números forman un rango válido (400–1600 y el primero no mayor).
+  const aplicar = (d: string, h: string) => {
+    const a = Number(d), b = Number(h);
+    if (d.length >= 3 && h.length >= 3 && a >= 400 && b <= 1600 && a <= b) setSatRango([a, b]);
   };
-  const fueraDeRango = texto.length >= 3 && (Number(texto) < 400 || Number(texto) > 1600);
+  const escribir = (cual: 'desde' | 'hasta', valor: string) => {
+    const limpio = valor.replace(/\D/g, '').slice(0, 4);
+    if (cual === 'desde') { setDesde(limpio); aplicar(limpio, hasta); } else { setHasta(limpio); aplicar(desde, limpio); }
+  };
+  const a = Number(desde), b = Number(hasta);
+  const aviso = desde.length >= 3 && hasta.length >= 3
+    ? (a < 400 || b > 1600 ? 'El SAT va de 400 a 1600.' : a > b ? 'El primero tiene que ser menor que el segundo.' : null)
+    : null;
 
   return (
     <section className="flujo-tarjeta" aria-labelledby="paso-titulo">
-      {/* Muchos estudiantes de Latinoamérica nunca oyeron del SAT: la "?" lo explica en corto,
-          sin sacarlos del paso. */}
       {/* La "?" va al lado del título y no dentro: dentro, el lector de pantalla leía el título
           con "Más información sobre el SAT" pegado. */}
       <div className="flujo-titulo-fila">
-        <h1 id="paso-titulo" className="flujo-titulo" tabIndex={-1}>¿Ya presentaste el SAT?</h1>
+        <h1 id="paso-titulo" className="flujo-titulo" tabIndex={-1}>¿Qué SAT promedio buscas?</h1>
         <InfoTooltip sobre="el SAT" texto={AYUDA_SAT} />
       </div>
-      <p className="flujo-subtitulo">Es un dato más: muchas universidades no lo piden.</p>
-      <div className="flujo-opciones">
-        <label className="flujo-caja flujo-caja-fila" data-elegida={!satNoRendido && texto !== ''}>
-          <span className="flujo-caja-titulo">Sí, saqué</span>
-          <input type="text" inputMode="numeric" aria-label="Tu puntaje SAT total" placeholder="1250" value={texto}
-            onChange={e => escribir(e.target.value)} aria-invalid={fueraDeRango} />
-          <span className="flujo-caja-detalle">/ 1600</span>
-        </label>
-        <button type="button" className="flujo-caja flujo-caja-fila" aria-pressed={satNoRendido}
-          onClick={() => { setSatNoRendido(true); setTexto(''); setSatTotal(0); }}>
-          <span className="flujo-caja-titulo">Aún no lo presento</span>
+      <p className="flujo-subtitulo">El puntaje SAT promedio de los alumnos de cada universidad. Las que no publican puntajes se quedan, al final.</p>
+      <div className="flujo-presupuestos">
+        {RANGOS_SAT.map(r => (
+          <button key={r.desde} type="button" className="flujo-caja"
+            aria-pressed={satRango != null && satRango[0] === r.desde && satRango[1] === r.hasta}
+            onClick={() => { setSatRango([r.desde, r.hasta]); setDesde(''); setHasta(''); }}>
+            <span className="flujo-caja-titulo">{r.texto}</span>
+            <span className="flujo-caja-detalle">{cuantas(r.desde, r.hasta).toLocaleString('en-US')} universidades</span>
+          </button>
+        ))}
+        <button type="button" className="flujo-caja" aria-pressed={satRango == null}
+          onClick={() => { setSatRango(null); setDesde(''); setHasta(''); }}>
+          <span className="flujo-caja-titulo">Cualquiera</span>
+          <span className="flujo-caja-detalle">Te mostramos todas</span>
         </button>
       </div>
-      {fueraDeRango && <p className="flujo-aviso" role="status">El SAT va de 400 a 1600.</p>}
-      {/* Una sola decisión más, y opcional: antes eran 4 opciones técnicas ("Las que lo piden" dejaba
-          casi sin resultados). Las demás siguen en "Más filtros" de los resultados. */}
-      <button type="button" className="flujo-interruptor" aria-pressed={exigirSAT === 'no-exige'}
-        onClick={() => setExigirSAT(exigirSAT === 'no-exige' ? 'todos' : 'no-exige')}>
-        <span className="flujo-interruptor-caja" aria-hidden="true" />
-        <span>
-          Mostrar solo las que no exigen el SAT
-          {conteoPolitica['no-exige'] != null && <span className="flujo-pastilla-numero numero"> · {conteoPolitica['no-exige'].toLocaleString('en-US')}</span>}
-        </span>
-      </button>
-      <p className="flujo-nota">Lo hacen opcional o no lo toman en cuenta. Las que no publican su política sobre el SAT no aparecen con esta opción.</p>
+      {/* Para quien quiere un rango a su medida (por ejemplo, alrededor de su propio puntaje). */}
+      <div className="flujo-rango-sat">
+        <span className="flujo-etiqueta-sugerencias">O escribe otro rango</span>
+        <div className="flujo-rango-campos">
+          <label>Desde<input type="text" inputMode="numeric" placeholder="1100" value={desde}
+            onChange={e => escribir('desde', e.target.value)} aria-invalid={aviso != null} /></label>
+          <label>Hasta<input type="text" inputMode="numeric" placeholder="1300" value={hasta}
+            onChange={e => escribir('hasta', e.target.value)} aria-invalid={aviso != null} /></label>
+        </div>
+        {aviso && <p className="flujo-aviso" role="status">{aviso}</p>}
+      </div>
+      <p className="flujo-nota">SAT promedio de College Scorecard; si una universidad no lo publica, el punto medio de su rango de puntajes (25–75%).</p>
     </section>
   );
 }
