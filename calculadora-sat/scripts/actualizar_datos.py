@@ -693,6 +693,11 @@ def main():
         if u['OPENADMP'] == 1:
             abiertas.add(u['UNITID'])
             continue
+        # Ni las que no informan política SAT: no llenan la encuesta de admisiones de IPEDS porque no
+        # admiten alumnos de primer año (solo traslados o posgrado), son seminarios o son muy nuevas.
+        # Así toda universidad de la web es "Requerido", "Opcional" o "No lo toman en cuenta" (dic. 2026).
+        if u['ADMCON7'] is None:
+            continue
         if sum(u[c] is not None for c in columnas_filtro) < MINIMO_COLUMNAS_CON_DATO:
             continue
         if all(u[c] is None for c in COLUMNAS_COSTO + COLUMNAS_SALARIO):
