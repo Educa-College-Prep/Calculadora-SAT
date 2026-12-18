@@ -31,6 +31,8 @@ export interface FiltrosURL {
   puntajeLectura: number;
   puntajeSoloTotal: number;
   exigirSAT: string;
+  /** Rango de SAT promedio de las universidades (desde, hasta); null = cualquiera. */
+  satRango: [number, number] | null;
   niveles: Nivel[];
   tipos: TipoControl[];
   precio: number;
@@ -50,6 +52,7 @@ export const FILTROS_URL_VACIOS: FiltrosURL = {
   puntajeLectura: 0,
   puntajeSoloTotal: 0,
   exigirSAT: 'todos',
+  satRango: null,
   niveles: [],
   tipos: [],
   precio: PRECIO_MAXIMO_SLIDER,
@@ -141,6 +144,9 @@ export function leerFiltrosDeURL(search: string): FiltrosURL {
   const mate = enRango(p.get('mat'), 200, 800) ?? 0;
   const lectura = enRango(p.get('lec'), 200, 800) ?? 0;
   const total = enRango(p.get('sat'), 400, 1600) ?? 0;
+  // Rango de SAT promedio: los dos extremos, y el primero no mayor que el segundo.
+  const satMin = enRango(p.get('satmin'), 400, 1600);
+  const satMax = enRango(p.get('satmax'), 400, 1600);
 
   // "Otras islas" (IS) no es un estado: aunque venga en ?estado= o sola en ?estados=, va como lista.
   const estados = estado === CODIGO_ISLAS ? [CODIGO_ISLAS] : listaDeEstados(p.get('estados'));
@@ -161,6 +167,7 @@ export function leerFiltrosDeURL(search: string): FiltrosURL {
     puntajeLectura: lectura,
     puntajeSoloTotal: mate > 0 && lectura > 0 ? 0 : total,
     exigirSAT: OPCIONES_POLITICA.includes(politica) ? politica : FILTROS_URL_VACIOS.exigirSAT,
+    satRango: satMin != null && satMax != null && satMin <= satMax ? [satMin, satMax] : null,
     // Los niveles solo tienen sentido con un puntaje: sin él ninguna universidad se puede
     // clasificar y la lista quedaría vacía.
     niveles: (mate > 0 && lectura > 0) || total > 0 ? listaDeNiveles(p.get('nivel')) : [],
@@ -185,6 +192,7 @@ export function urlDeFiltros(f: FiltrosURL): string {
   if (f.puntajeLectura > 0) p.set('lec', String(f.puntajeLectura));
   if (f.puntajeSoloTotal > 0) p.set('sat', String(f.puntajeSoloTotal));
   if (f.exigirSAT !== 'todos') p.set('pide', f.exigirSAT);
+  if (f.satRango) { p.set('satmin', String(f.satRango[0])); p.set('satmax', String(f.satRango[1])); }
   if (f.niveles.length > 0) p.set('nivel', f.niveles.map(n => NIVEL_A_URL[n]).join(','));
   if (f.tipos.length > 0) p.set('tipo', [...f.tipos].sort().join(','));
   if (f.precio < PRECIO_MAXIMO_SLIDER) p.set('precio', String(f.precio));

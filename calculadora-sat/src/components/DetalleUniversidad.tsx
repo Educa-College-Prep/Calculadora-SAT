@@ -16,11 +16,9 @@ import { FotoUniversidad, CreditoFoto } from './FotoUniversidad';
 import { UniversidadesSimilares } from './UniversidadesSimilares';
 import { posicionUSNews, nivelRanking, NOMBRE_LISTA, FUENTE_USNEWS, EDICION_USNEWS } from '../data/rankingUSNews';
 import { RangosSAT } from './RangosSAT';
-import { TuProbabilidad } from './TuProbabilidad';
 import { BuscadorFicha } from './BuscadorFicha';
 import type { IndiceBusqueda } from '../utils/busqueda';
 import { CierreEduca } from './CierreEduca';
-import { rangoSAT } from '../utils/nivelSAT';
 import { DemografiaAdmision } from './DemografiaAdmision';
 import { CostosFinanciamiento } from './CostosFinanciamiento';
 import { SobreUniversidad, ContactoUniversidad } from './InfoUniversidad';
@@ -41,10 +39,6 @@ interface Props {
   onSeleccionar: (uni: Universidad) => void;
   /** El índice del buscador de la portada, para buscar otra universidad desde la ficha. */
   indiceBusqueda: IndiceBusqueda;
-  /** Tu SAT total, el mismo de la portada (0 = sin puntaje). */
-  puntajeSAT: number;
-  /** Escribir el puntaje desde la ficha lo cambia en toda la web (también en la lista). */
-  onCambiarPuntajeSAT: (total: number) => void;
 }
 
 /**
@@ -186,7 +180,7 @@ function irASeccion(e: MouseEvent<HTMLAnchorElement>, id: string) {
 const claseControl = (control: string | null) =>
   control === 'Pública' ? 'marca marca-publica' : 'marca marca-privada';
 
-export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada, universidades, onSeleccionar, indiceBusqueda, puntajeSAT, onCambiarPuntajeSAT }: Props) {
+export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada, universidades, onSeleccionar, indiceBusqueda }: Props) {
   // Lo que cuesta un año según quién eres (lo preguntan los pasos y Mi lista): la matrícula del
   // estado si tienes ciudadanía o green card y vives en el de la universidad; si no, la de fuera.
   // Antes era siempre la de fuera: con green card en California, UCLA decía $53,331 en vez de $15,729.
@@ -206,11 +200,9 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
   const conVideos = tieneVideos(videos);
   const conFechas = uni.UNITID != null && FECHAS_POSTULACION[uni.UNITID] != null;
   const calculadora = urlCalculadora(uni.NPCURL);
-  // Admisión: TuProbabilidad se muestra si hay rango SAT con qué comparar, o si tienes puntaje
-  // (para decir por qué no se puede calcular). Postulantes y fechas van debajo de ella.
-  const hayProbabilidad = rangoSAT(uni) != null || puntajeSAT > 0;
-  const hayResto = uni.APPLCN != null || conFechas;
-  const hayIzquierda = hayProbabilidad || hayResto;
+  // Admisión: la probabilidad alta/media/baja se quitó de la ficha (18/12/2026); quedan los
+  // puntajes de los admitidos y, al lado, postulantes y fechas.
+  const hayIzquierda = uni.APPLCN != null || conFechas;
   const conSalarios = salariosCarreras != null
     && (salariosCarreras.length > 0 || uni.MD_EARN_WNE_1YR != null || uni.MD_EARN_WNE_4YR != null);
   // Nombre corto para la barra de pestañas: la sigla conocida ("NYU", "MIT") o el nombre entero.
@@ -359,16 +351,11 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
             a la misma altura). En el código el orden es probabilidad → puntajes → el resto: así
             se apila en celular y así lo recorren el teclado y el lector de pantalla. Si falta la
             columna izquierda, los puntajes van solos a todo el ancho. */}
-        <div className={`admision${hayProbabilidad ? '' : ' admision-sin-prob'}${hayIzquierda ? '' : ' admision-una-columna'}`}>
-          {hayProbabilidad && (
-            <div className="admision-prob">
-              <TuProbabilidad key={uni._id} uni={uni} puntaje={puntajeSAT} onCambiarPuntaje={onCambiarPuntajeSAT} />
-            </div>
-          )}
+        <div className={`admision admision-sin-prob${hayIzquierda ? '' : ' admision-una-columna'}`}>
           <div className="admision-sat">
             <Panel titulo="Puntajes y política SAT">
               {(uni.SAT_AVG || uni.SATVR25 || uni.SATMT25)
-                ? <RangosSAT uni={uni} tuPuntaje={puntajeSAT} />
+                ? <RangosSAT uni={uni} />
                 : <p className="ayuda">
                     {/* Si no usa el SAT, se dice también: explica por qué no hay barras. */}
                     {uni.ADMCON7 === 'Ni requerido ni recomendado'
@@ -387,7 +374,7 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
               )}
             </Panel>
           </div>
-          {hayResto && (
+          {hayIzquierda && (
             <div className="admision-resto">
               {uni.APPLCN != null && (
                 <Panel titulo="Postulantes, admitidos y matriculados">
@@ -436,7 +423,7 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
       </Banda>
 
       {/* EL SIGUIENTE PASO con Educa, según tu probabilidad: lo último que se lee con atención. */}
-      <CierreEduca uni={uni} puntaje={puntajeSAT} nombre={nombreCorto} />
+      <CierreEduca uni={uni} puntaje={0} nombre={nombreCorto} />
 
       {/* Al final, sin pestaña: para seguir explorando. */}
       {similares.length > 0 && (

@@ -15,4 +15,4 @@ export const CARRERAS_COMUNES: { nombre: string; cips: string[] }[] = [
 export const PRESUPUESTOS = [20000, 40000, 60000, 80000];
 
 /** Lo que pregunta cada paso, en corto: para la barra de progreso y para "Cambiar" en los resultados. */
-export const TITULOS_PASOS = ['¿Qué quieres estudiar?', '¿Dónde?', 'Presupuesto', 'Tu SAT'];
+export const TITULOS_PASOS = ['¿Qué quieres estudiar?', '¿Dónde?', 'Presupuesto', 'SAT promedio'];

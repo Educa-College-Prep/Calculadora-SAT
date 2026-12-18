@@ -48,3 +48,27 @@ export function alcanzable(u: Universidad, sat: number): boolean | null {
   if (u.SAT_AVG != null) return sat >= u.SAT_AVG - MARGEN_PROMEDIO;
   return null;
 }
+
+/**
+ * El SAT promedio de una universidad, para el filtro por rango de la portada: SAT_AVG y, si no
+ * lo publica pero sí el rango 25–75, el punto medio del rango. null si no publica puntajes.
+ */
+export function satPromedio(u: Universidad): number | null {
+  if (u.SAT_AVG != null) return u.SAT_AVG;
+  const r = rangoSAT(u);
+  return r ? Math.round((r[0] + r[1]) / 2) : null;
+}
+
+/** Los rangos de SAT promedio que se ofrecen en la portada (desde y hasta, incluidos). */
+export const RANGOS_SAT: { desde: number; hasta: number; texto: string }[] = [
+  { desde: 400, hasta: 999, texto: 'Menos de 1000' },
+  { desde: 1000, hasta: 1199, texto: '1000 a 1199' },
+  { desde: 1200, hasta: 1399, texto: '1200 a 1399' },
+  { desde: 1400, hasta: 1600, texto: '1400 o más' },
+];
+
+/** "SAT promedio 1200 a 1399", o "SAT promedio 1150–1300" si el rango lo escribió a mano. */
+export function textoRangoSAT([desde, hasta]: [number, number]): string {
+  const fijo = RANGOS_SAT.find(r => r.desde === desde && r.hasta === hasta);
+  return `SAT promedio ${fijo ? fijo.texto.toLowerCase() : `${desde}–${hasta}`}`;
+}
