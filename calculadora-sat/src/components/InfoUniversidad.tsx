@@ -25,16 +25,6 @@ const conProtocolo = (url: string) => (/^https?:\/\//i.test(url) ? url : `https:
 const dominio = (url: string) => url.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '');
 
 /**
- * Tasa de graduación de la universidad: en 6 años si es de 4 años (C150_4) o en 3 si es de 2
- * (C150_L4), es decir, en 150% del tiempo normal. null si no la publica.
- */
-function graduacion(uni: Universidad): { tasa: number; anios: number } | null {
-  if (uni.C150_4 != null) return { tasa: uni.C150_4, anios: 6 };
-  if (uni.C150_L4 != null) return { tasa: uni.C150_L4, anios: 3 };
-  return null;
-}
-
-/**
  * Resumen escrito a partir de los datos, no copiado de otro sitio: "New York University es una
  * universidad privada sin fines de lucro de 4 años, en una ciudad grande…". Solo dice lo que
  * se sabe: cada frase aparece si está su dato.
@@ -42,7 +32,6 @@ function graduacion(uni: Universidad): { tasa: number; anios: number } | null {
 function resumen(uni: Universidad): string {
   const tipo = uni.CONTROL === 'Pública' ? 'pública' : uni.CONTROL ? 'privada sin fines de lucro' : null;
   const duracion = uni.ICLEVEL === '4-Year' ? 'de 4 años' : uni.ICLEVEL === '2-Year' ? 'de 2 años' : null;
-  const grad = graduacion(uni);
   const frases = [
     `${uni.INSTNM} es una universidad${tipo ? ` ${tipo}` : ''}${duracion ? ` ${duracion}` : ''}`
       + `${uni.LOCALE ? `, en ${conArticulo(uni.LOCALE)}` : ''}`
@@ -51,8 +40,6 @@ function resumen(uni: Universidad): string {
       ? `Otorga títulos hasta ${uni.HIGHDEG === 'Posgrado' ? 'posgrado (maestría o doctorado)' : uni.HIGHDEG.toLowerCase()}.`
       : null,
     uni.ADM_RATE != null ? `Admite al ${formatPorcentaje(uni.ADM_RATE)} de quienes postulan.` : null,
-    // Con el mismo decimal que las cajas y las filas, para que los números coincidan.
-    grad ? `El ${formatPorcentaje(grad.tasa)} de sus alumnos se gradúa en ${grad.anios} años o menos.` : null,
   ];
   return frases.filter(Boolean).join(' ');
 }
@@ -60,18 +47,17 @@ function resumen(uni: Universidad): string {
 /**
  * "Sobre la universidad", en la banda Resumen: a la izquierda el texto de Wikipedia si lo hay
  * y, si no, el resumen escrito a partir de los datos; a la derecha, filas de un vistazo
- * (entorno, alumnos, hispanos, alumnos por profesor y graduación). Cada fila aparece solo si
+ * (entorno, alumnos, hispanos y alumnos por profesor; la graduación se quitó a pedido). Cada fila aparece solo si
  * está su dato.
  */
 export function SobreUniversidad({ uni }: { uni: Universidad }) {
-  const grad = graduacion(uni);
   const descripcion = useDescripcion(uni.UNITID);
   return (
     <div className="sobre">
       <div>
         <h2 className="banda-titulo">Sobre la universidad</h2>
         {/* Con descripción de Wikipedia, solo ese texto y su crédito: el párrafo armado con
-            datos repetiría el entorno, los alumnos y la graduación, que ya están a la derecha.
+            datos repetiría el entorno y los alumnos, que ya están a la derecha.
             Sin descripción, ese párrafo es la única explicación y se muestra solo. */}
         {descripcion ? (
           <>
@@ -108,12 +94,6 @@ export function SobreUniversidad({ uni }: { uni: Universidad }) {
           <div className="dato-fila">
             <dt>Alumnos por profesor<InfoTooltip sobre="Alumnos por profesor" texto={glosarioCampos.STUFACR} /></dt>
             <dd className="numero">{uni.STUFACR}:1</dd>
-          </div>
-        )}
-        {grad && (
-          <div className="dato-fila">
-            <dt>Tasa de graduación<InfoTooltip sobre="Tasa de graduación" texto={glosarioCampos.GRADUACION} /></dt>
-            <dd className="numero">{formatPorcentaje(grad.tasa)} <span className="dato-nota">en {grad.anios} años</span></dd>
           </div>
         )}
       </dl>

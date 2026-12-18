@@ -1678,8 +1678,6 @@ html { scroll-behavior: smooth; }
 .sal-nombre { font-weight: 700; }
 .sal-nombre mark { color: inherit; background: #fff4c7; border-radius: 3px; }
 .sal-nombre small { margin-left: 6px; font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
-.sal-crece { margin-left: 6px; font-size: 12.5px; font-weight: 800; color: var(--up); white-space: nowrap; }
-.sal-crece-baja { color: var(--down); }
 .sal-uno, .sal-cuatro { text-align: right; white-space: nowrap; }
 .sal-uno { font-size: 18px; font-weight: 600; color: var(--muted); }
 .sal-cuatro { font-size: 21px; font-weight: 800; letter-spacing: -0.01em; }
@@ -1687,7 +1685,6 @@ html { scroll-behavior: smooth; }
 /* La línea punto a punto, debajo del nombre y los montos. */
 .sal-linea { position: relative; grid-column: 2 / -1; height: 16px; }
 .sal-riel { position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: var(--rail); border-radius: 2px; }
-.sal-tramo { position: absolute; top: 6px; height: 4px; background: var(--bar-soft); border-radius: 2px; }
 .sal-mediana { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--muted); opacity: 0.6; }
 .sal-punto { position: absolute; top: 2px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; }
 .sal-punto-uno { background: var(--surface); border: 2.5px solid var(--bar); }
@@ -1699,12 +1696,6 @@ html { scroll-behavior: smooth; }
 .salarios-ver { margin-top: 14px; }
 
 /* Las carreras que ofrece sin salario publicado: solo nombres, debajo de la tabla. */
-.salarios-sin { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
-.salarios-sin-titulo { margin: 0 0 4px; font-size: 15px; }
-.salarios-sin-cuenta { font-weight: 400; color: var(--muted); }
-.salarios-sin .ayuda { margin: 0; }
-.salarios-sin-lista { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 12px 0 0; padding: 0; list-style: none; }
-.salarios-sin-lista li { padding: 4px 11px; font-size: 13px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; }
 
 /* Celular: el nombre arriba y los dos montos debajo, cada uno con su etiqueta. */
 @media (max-width: 640px) {
