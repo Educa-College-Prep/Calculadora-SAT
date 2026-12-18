@@ -2543,11 +2543,12 @@ html { scroll-padding-top: calc(var(--alto-barra, 0px) + var(--alto-niveles, 0px
 /* Perfil (de dónde eres) y orden: encima de la tabla, porque cambian lo que muestra.
    Cada control lleva su etiqueta arriba y la fila se alinea por arriba (los tres miden 50px). */
 .mi-lista-controles {
-  /* Dos columnas parejas: arriba Tu SAT y el orden; abajo las dos preguntas del perfil. Todas las
-     etiquetas tienen el mismo estilo y todos los controles miden lo mismo, así quedan alineados. */
+  /* Dos columnas parejas: arriba las dos preguntas del perfil, abajo el orden ("Tu SAT" se quitó
+     el 18/12/2026). Todas las etiquetas tienen el mismo estilo y todos los controles miden lo
+     mismo, así quedan alineados. */
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  grid-template-areas: "puntaje orden" "estatus vive";
+  grid-template-areas: "estatus vive" "orden orden";
   align-items: start;
   gap: 14px 32px;
   margin-bottom: 16px;
@@ -2564,7 +2565,7 @@ html { scroll-padding-top: calc(var(--alto-barra, 0px) + var(--alto-niveles, 0px
 .mi-lista-control-perfil .perfil-pregunta-titulo .ayuda-tooltip { vertical-align: middle; margin-top: -3px; }
 /* Más angosta, cada pregunta a todo el ancho (el selector de estado no entra al lado). */
 @media (max-width: 1100px) {
-  .mi-lista-controles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "puntaje orden" "estatus estatus" "vive vive"; gap: 12px; }
+  .mi-lista-controles { grid-template-columns: minmax(0, 1fr); grid-template-areas: "estatus" "vive" "orden"; gap: 12px; }
   .mi-lista-controles .mi-lista-puntaje, .mi-lista-controles .mi-lista-puntaje .total-sat, .mi-lista-controles .mi-lista-orden select { width: 100%; }
   .mi-lista-controles .mi-lista-puntaje .total-sat { max-width: 300px; }
 }
