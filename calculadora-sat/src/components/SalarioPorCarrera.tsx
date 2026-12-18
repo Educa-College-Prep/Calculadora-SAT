@@ -41,11 +41,10 @@ function resaltar(nombre: string, buscada: string): ReactNode {
 
 /**
  * Salarios de egresados en la ficha. Una lista numerada de carreras, de la mejor pagada a la
- * peor, con el salario al 1.er año y a los 4 años como dos puntos (hueco = 1.er año, lleno =
- * 4 años) sobre una marca con la mediana de toda la universidad. De entrada se ven las 5 mejor
+ * peor, con el salario al 1.er año y a los 4 años en números. De entrada se ven las 5 mejor
  * pagadas, pero lo que importa es la carrera que le interesa a cada estudiante: el buscador
- * filtra todas mientras se escribe. Solo las carreras con salario publicado: la lista de las que
- * no lo tienen y el % de crecimiento se quitaron a pedido (18/12/2026).
+ * filtra todas mientras se escribe. Solo las carreras con salario publicado. A pedido (18/12/2026)
+ * se quitaron la lista de las que no lo tienen, el % de crecimiento y el gráfico de puntos.
  */
 export function SalarioPorCarrera({ uni, carreras }: { uni: Universidad; carreras: SalarioCarrera[] }) {
   const [busqueda, setBusqueda] = useState('');
@@ -65,10 +64,6 @@ export function SalarioPorCarrera({ uni, carreras }: { uni: Universidad; carrera
   );
   const visibles = buscada || verTodas ? encontradas : encontradas.slice(0, VISIBLES);
 
-  // Escala común para todas las filas: el salario más alto de la universidad (o su mediana, si
-  // es mayor), para que las líneas se puedan comparar entre sí.
-  const maximo = Math.max(...conSalario.map(c => c.cuatroAnios ?? c.unAnio ?? 0), prom4 ?? 0);
-  const pct = (v: number) => `${((v / maximo) * 100).toFixed(1)}%`;
 
   // "En toda la universidad, la mediana es $X al primer año y $Y a los 4 años." Es una mediana,
   // no un promedio: así lo publica College Scorecard.
@@ -119,12 +114,6 @@ export function SalarioPorCarrera({ uni, carreras }: { uni: Universidad; carrera
 
           {visibles.length > 0 ? (
             <>
-              <div className="salarios-leyenda" aria-hidden="true">
-                <span><i className="ley-uno" />1.er año</span>
-                <span><i className="ley-cuatro" />4 años</span>
-                {prom4 != null && <span><i className="ley-mediana" />Mediana de la universidad a 4 años</span>}
-              </div>
-
               <div className="sal-lista">
                 <div className="sal-cabecera" aria-hidden="true">
                   <span /><span>Carrera</span><span>1.er año</span><span>4 años</span>
@@ -141,13 +130,6 @@ export function SalarioPorCarrera({ uni, carreras }: { uni: Universidad; carrera
                       </span>
                       <span className="sal-uno numero">{formatDinero(c.unAnio) ?? '—'}</span>
                       <span className="sal-cuatro numero">{formatDinero(c.cuatroAnios) ?? '—'}</span>
-                      {/* Decorativa: los montos en texto ya dicen lo mismo. */}
-                      <span className="sal-linea" aria-hidden="true">
-                        <span className="sal-riel" />
-                        {prom4 != null && <span className="sal-mediana" style={{ left: pct(prom4) }} />}
-                        {c.unAnio != null && <span className="sal-punto sal-punto-uno" style={{ left: pct(c.unAnio) }} />}
-                        {c.cuatroAnios != null && <span className="sal-punto sal-punto-cuatro" style={{ left: pct(c.cuatroAnios) }} />}
-                      </span>
                     </div>
                   );
                 })}
@@ -155,7 +137,7 @@ export function SalarioPorCarrera({ uni, carreras }: { uni: Universidad; carrera
             </>
           ) : buscada && (
             <div className="salarios-vacio">
-              <p><strong>No hay datos de “{busqueda.trim()}” en {uni.INSTNM}.</strong></p>
+              <p><strong>No hay datos de la carrera “{busqueda.trim()}” en {uni.INSTNM}.</strong></p>
               <p>Puede que no se ofrezca o que tenga muy pocos graduados para publicar salarios. Prueba con:</p>
               <div className="salarios-sugerencias">
                 {SUGERENCIAS.map(s => (
