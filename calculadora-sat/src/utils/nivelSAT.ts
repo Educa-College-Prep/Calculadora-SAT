@@ -59,6 +59,16 @@ export function satPromedio(u: Universidad): number | null {
   return r ? Math.round((r[0] + r[1]) / 2) : null;
 }
 
+/**
+ * ¿Se puede postular sin SAT? Sí si no lo toman en cuenta o es opcional (política de IPEDS), o si
+ * no informan política pero son de admisión abierta (admiten a todo el que terminó el colegio).
+ * Es el grupo que suma "Incluir las que no piden el SAT" al elegir un rango de SAT promedio.
+ */
+export function noPideSAT(u: Universidad): boolean {
+  if (u.ADMCON7 === 'Ni requerido ni recomendado' || u.ADMCON7 === 'Considerado pero no requerido') return true;
+  return u.ADMCON7 == null && u.OPENADMP === 'Sí';
+}
+
 /** Los rangos de SAT promedio que se ofrecen en la portada (desde y hasta, incluidos). */
 export const RANGOS_SAT: { desde: number; hasta: number; texto: string }[] = [
   { desde: 400, hasta: 999, texto: 'Menos de 1000' },

@@ -23,7 +23,7 @@ import { resumirNombres } from './utils/formatters';
 import { DetalleUniversidad } from './components/DetalleUniversidad';
 import { ComparadorUniversidades } from './components/ComparadorUniversidades';
 import type { AvisoLista } from './components/ComparadorUniversidades';
-import { alcanzable, clasificar, satPromedio, textoRangoSAT } from './utils/nivelSAT';
+import { alcanzable, clasificar, noPideSAT, satPromedio, textoRangoSAT } from './utils/nivelSAT';
 import type { Nivel } from './utils/nivelSAT';
 import { AvisoFuentes } from './components/AvisoFuentes';
 import { usePresencia } from './utils/usePresencia';
@@ -95,6 +95,7 @@ export default function App() {
    *  "¿Ya presentaste el SAT?" de la portada: ahora se filtra por el SAT de la universidad, no por
    *  el del estudiante (que solo queda en Mi lista). */
   const [satRango, setSatRango] = useState<[number, number] | null>(inicial.satRango);
+  const [satSinRequisito, setSatSinRequisito] = useState(inicial.satSinRequisito);
 
   // La portada abre directo en los resultados, con la lista completa (como si se hubieran saltado
   // todos los pasos). Los pasos de "Cuéntanos de ti" quedan solo como la burbuja que se abre al
@@ -141,6 +142,7 @@ export default function App() {
     setPuntajeSoloTotal(f.puntajeSoloTotal);
     setExigirSAT(f.exigirSAT);
     setSatRango(f.satRango);
+    setSatSinRequisito(f.satSinRequisito);
     setNivelesSAT(f.niveles);
     setTiposUniversidad(f.tipos);
     setPrecioMaximo(f.precio);
@@ -164,6 +166,7 @@ export default function App() {
       puntajeSoloTotal,
       exigirSAT,
       satRango,
+      satSinRequisito,
       niveles: nivelesSAT,
       tipos: tiposUniversidad,
       precio: precioMaximo,
@@ -172,7 +175,7 @@ export default function App() {
     }), 300);
     return () => clearTimeout(espera);
   }, [busquedaNombre, estadoSeleccionado, estadosVarios, estadosExcluidos, ciudadSeleccionada, carreras, puntajeMath, puntajeLectura,
-      puntajeSoloTotal, exigirSAT, satRango, nivelesSAT, tiposUniversidad, precioMaximo, ordenarPor, ordenDireccion, reescribirURL]);
+      puntajeSoloTotal, exigirSAT, satRango, satSinRequisito, nivelesSAT, tiposUniversidad, precioMaximo, ordenarPor, ordenDireccion, reescribirURL]);
 
   // El texto que se usa para filtrar va "un paso atrás" del que se ve en el input.
   // Así el tecleo nunca se congela aunque el filtrado de 4300 registros tarde.
@@ -275,12 +278,13 @@ export default function App() {
     precio: precioMaximo,
     politica: exigirSAT,
     satRango,
+    satSinRequisito,
     // La portada ya no filtra ni clasifica por el puntaje del estudiante (probabilidad alta, media,
     // baja; "piden bastante más"): sat 0 apaga esa parte del filtro de abajo. El puntaje sigue
     // existiendo para Mi lista.
     sat: 0,
     niveles: [] as Nivel[],
-  }), [estadoSeleccionado, estadosVarios, estadosExcluidos, ciudadSeleccionada, carreras, tiposUniversidad, precioMaximo, exigirSAT, satRango]));
+  }), [estadoSeleccionado, estadosVarios, estadosExcluidos, ciudadSeleccionada, carreras, tiposUniversidad, precioMaximo, exigirSAT, satRango, satSinRequisito]));
 
   /** Salario de la carrera elegida en esta universidad (el mayor si eligió varias); null = no lo publica. */
   const salarioCarrera = useCallback((uni: Universidad): number | null => {
@@ -316,8 +320,8 @@ export default function App() {
    * filtro activo distingue tres casos: cumple (se queda), no cumple (se descarta)
    * y no se puede saber (se queda, pero marcada y ordenada al final).
    */
-  const { universidadesFiltradas, universidadesSinUbicacion, faltantesPorId, muyPorEncima, conteoPolitica } = useMemo(() => {
-    const { estado, estados, excluidos, ciudad, tipos, precio, politica, sat, satRango } = filtros;
+  const { universidadesFiltradas, universidadesSinUbicacion, faltantesPorId, muyPorEncima, conteoPolitica, sinSATOcultas } = useMemo(() => {
+    const { estado, estados, excluidos, ciudad, tipos, precio, politica, sat, satRango, satSinRequisito } = filtros;
     // Un filtro solo "empuja al final" cuando el usuario realmente lo activó.
     const filtroSATActivo = sat > 0;
     // La carrera filtra por si la universidad la OFRECE, no por si publica su salario: si no,
@@ -341,6 +345,9 @@ export default function App() {
     const muyPorEncima: Universidad[] = [];
     const encimaSinUbicacion: Universidad[] = [];
     const encimaSinPolitica: Universidad[] = [];
+    // Con rango de SAT: las que no publican SAT porque no lo piden y pasan los demás filtros.
+    // No se muestran salvo que se pida "Incluir las que no piden el SAT"; se cuentan para el botón.
+    let sinSATOcultas = 0;
 
     const lista = universidades.filter((uni) => {
       // Filtros duros: aquí no hay ambigüedad, el dato siempre existe.
@@ -361,12 +368,18 @@ export default function App() {
         else porEncima = !entra;
       }
 
-      // Rango de SAT promedio: las que lo tienen fuera del rango no se muestran; las que no
-      // publican puntajes se quedan, marcadas y al final (lo que no se sabe no se descarta).
+      // Rango de SAT promedio: se muestran solo las que lo publican y cae en el rango (decisión de
+      // Educa: quien elige un rango quiere ver ese grupo). Las que no lo publican porque no lo piden
+      // (no lo toman en cuenta, opcional o admisión abierta) se suman con el botón, marcadas y al
+      // final; las demás sin SAT (casi ninguna: huecos de datos) no se muestran.
+      let ocultaSinSAT = false;
       if (satRango) {
         const promedio = satPromedio(uni);
-        if (promedio == null) falta.push('Sin datos SAT');
-        else if (promedio < satRango[0] || promedio > satRango[1]) return false;
+        if (promedio == null) {
+          if (!noPideSAT(uni)) return false;
+          if (satSinRequisito) falta.push('No pide el SAT');
+          else ocultaSinSAT = true;
+        } else if (promedio < satRango[0] || promedio > satRango[1]) return false;
       }
 
       if (filtroPrecioActivo) {
@@ -395,6 +408,7 @@ export default function App() {
       if (ciudad !== 'todas' && uni.CITY !== ciudad) return false;
       (porEncima ? encimaSinPolitica : sinFiltroPolitica).push(uni);
       if (!cumplePolitica) return false;
+      if (ocultaSinSAT) { sinSATOcultas++; return false; }
 
       if (falta.length > 0 && uni._id != null) faltantes.set(uni._id, falta);
       if (porEncima) muyPorEncima.push(uni);
@@ -416,7 +430,7 @@ export default function App() {
     if (!filtroSATActivo) {
       return {
         universidadesFiltradas: lista, universidadesSinUbicacion: sinUbicacion, faltantesPorId: faltantes,
-        conteoNiveles: null, sinCalcular: 0, muyPorEncima, viendoMuyPorEncima: false, conteoPolitica: contarPolitica(sinFiltroPolitica),
+        conteoNiveles: null, sinCalcular: 0, muyPorEncima, viendoMuyPorEncima: false, conteoPolitica: contarPolitica(sinFiltroPolitica), sinSATOcultas,
       };
     }
     const conteo: Record<Nivel, number> = { 'Probabilidad alta': 0, 'Probabilidad media': 0, 'Probabilidad baja': 0 };
@@ -448,7 +462,7 @@ export default function App() {
       sinCalcular,
       muyPorEncima,
       viendoMuyPorEncima,
-      conteoPolitica: contarPolitica(viendoMuyPorEncima ? encimaSinPolitica : sinFiltroPolitica.filter(delNivel)),
+      conteoPolitica: contarPolitica(viendoMuyPorEncima ? encimaSinPolitica : sinFiltroPolitica.filter(delNivel)), sinSATOcultas,
     };
   }, [universidades, resultadoBusqueda, filtros, verEncimaDe, carrerasPorUnitid, ofreceCarrera, ocultarSoloCiudadanos]);
 
@@ -489,7 +503,7 @@ export default function App() {
   const limpiarFiltros = () => {
     setFiltrosAntes({
       busqueda: busquedaNombre, estado: estadoSeleccionado, estados: estadosVarios, excluidos: estadosExcluidos, ciudad: ciudadSeleccionada, carreras,
-      puntajeMath, puntajeLectura, puntajeSoloTotal, exigirSAT, satRango, niveles: nivelesSAT,
+      puntajeMath, puntajeLectura, puntajeSoloTotal, exigirSAT, satRango, satSinRequisito, niveles: nivelesSAT,
       tipos: tiposUniversidad, precio: precioMaximo, ordenarPor, ordenDireccion,
     });
     // El puntaje del estudiante no se borra: ya no es un filtro de la portada (vive en Mi lista).
@@ -500,6 +514,7 @@ export default function App() {
     setCiudadSeleccionada('todas');
     setCarreras([]);
     setSatRango(null);
+    setSatSinRequisito(false);
     setExigirSAT('todos');
     setNivelesSAT([]);
     setTiposUniversidad([]);
@@ -904,6 +919,20 @@ export default function App() {
                         </button>
                       )}
                     </span>
+                  ))}
+                  {/* Al lado del rango de SAT: suma (o quita) las que no publican SAT porque no lo piden. */}
+                  {satRango && (satSinRequisito ? (
+                    <span className="resultados-respuesta resultados-respuesta-activa">
+                      <span className="resultados-respuesta-editar resultados-sat-sin-texto">Con las que no piden el SAT</span>
+                      <button type="button" className="resultados-respuesta-quitar" onClick={() => setSatSinRequisito(false)} aria-label="Quitar las que no piden el SAT">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                      </button>
+                    </span>
+                  ) : sinSATOcultas > 0 && (
+                    <button type="button" className="resultados-sat-sin" onClick={() => setSatSinRequisito(true)}>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                      Incluir {sinSATOcultas.toLocaleString('en-US')} que no piden el SAT
+                    </button>
                   ))}
                   <button type="button" className={`resultados-mas-filtros${masFiltros ? ' resultados-mas-filtros-abierto' : ''}`}
                     aria-expanded={masFiltros} aria-controls="hoja-filtros" onClick={() => setMasFiltros(m => !m)}>

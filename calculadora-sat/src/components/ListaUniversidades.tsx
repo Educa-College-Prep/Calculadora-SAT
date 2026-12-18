@@ -290,6 +290,8 @@ export function ListaUniversidades({
         <p className="nota-info lista-aviso">
           {[...faltantesPorId.values()].every(f => f.length === 1 && f[0] === 'Sin datos SAT')
             ? `${faltantesPorId.size.toLocaleString('en-US')} no publican puntajes SAT: muchas no lo piden y deciden por tus notas, ensayos y actividades. Están al final de los resultados, marcadas.`
+            : [...faltantesPorId.values()].every(f => f.length === 1 && f[0] === 'No pide el SAT')
+            ? `${faltantesPorId.size.toLocaleString('en-US')} no piden el SAT y por eso no publican puntajes: deciden por tus notas, ensayos y actividades. Están al final de los resultados, marcadas.`
             : [...faltantesPorId.values()].every(f => f.length === 1 && f[0] === 'Sin datos de carreras')
             ? `${faltantesPorId.size.toLocaleString('en-US')} no reportan sus carreras a College Scorecard: puede que ofrezcan la que buscas. Están al final de los resultados, marcadas.`
             : `${faltantesPorId.size.toLocaleString('en-US')} no tienen alguno de los datos que piden tus filtros. Están al final de los resultados, marcadas.`}

@@ -3403,6 +3403,15 @@ html:has(.flujo) { scroll-padding-bottom: 120px; }
   color: var(--tinta); background: none; border: 0; border-radius: 999px; cursor: pointer;
 }
 .resultados-respuesta-quitar:hover { color: #fff; background: var(--tinta); }
+/* "Incluir las que no piden el SAT": píldora con borde punteado, para que se lea como algo que se
+   puede sumar y no como una respuesta ya elegida. */
+.resultados-sat-sin {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px;
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--tinta); white-space: nowrap;
+  background: none; border: 1px dashed var(--tinta-suave); border-radius: 999px; cursor: pointer;
+}
+.resultados-sat-sin:hover { border-style: solid; border-color: var(--tinta); background: var(--tinta-fondo); }
+.resultados-sat-sin-texto { cursor: default; }
 .resultados-cabecera-lado { flex: 0 1 360px; display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
 .resultados-cabecera-lado .boton-mi-lista { margin-top: 0; align-self: flex-end; }
 /* Espacio alrededor de la caja de resultados: con padding (por dentro) y no con margin, para
