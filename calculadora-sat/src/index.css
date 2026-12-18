@@ -3131,6 +3131,15 @@ html { scroll-padding-top: calc(var(--alto-barra, 0px) + var(--alto-niveles, 0px
 .sat-rango-valor { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 18px; color: var(--tinta-fuerte); }
 .sat-rango-valor strong { font-size: 26px; font-weight: 700; }
 .sat-rango-cuenta { font-size: 14px; color: var(--grafito-suave); }
+/* "Incluir las que no piden el SAT", al costado de la cuenta: una casilla en forma de píldora. */
+.sat-sin-requisito {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px;
+  font-size: 14px; font-weight: 600; color: var(--tinta); white-space: nowrap;
+  border: 1px dashed var(--tinta-suave); border-radius: 999px; cursor: pointer;
+}
+.sat-sin-requisito:hover { border-color: var(--tinta); }
+.sat-sin-requisito input { width: 16px; height: 16px; margin: 0; accent-color: var(--tinta); cursor: pointer; }
+.sat-sin-requisito-activo { border-style: solid; border-color: var(--tinta-suave); background: var(--tinta-fondo); }
 .sat-deslizante { position: relative; height: 44px; }
 .sat-riel, .sat-tramo { position: absolute; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; }
 .sat-riel { left: 0; right: 0; background: var(--linea); }
@@ -3403,14 +3412,6 @@ html:has(.flujo) { scroll-padding-bottom: 120px; }
   color: var(--tinta); background: none; border: 0; border-radius: 999px; cursor: pointer;
 }
 .resultados-respuesta-quitar:hover { color: #fff; background: var(--tinta); }
-/* "Incluir las que no piden el SAT": píldora con borde punteado, para que se lea como algo que se
-   puede sumar y no como una respuesta ya elegida. */
-.resultados-sat-sin {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px;
-  font: inherit; font-size: 14px; font-weight: 600; color: var(--tinta); white-space: nowrap;
-  background: none; border: 1px dashed var(--tinta-suave); border-radius: 999px; cursor: pointer;
-}
-.resultados-sat-sin:hover { border-style: solid; border-color: var(--tinta); background: var(--tinta-fondo); }
 .resultados-sat-sin-texto { cursor: default; }
 .resultados-cabecera-lado { flex: 0 1 360px; display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
 .resultados-cabecera-lado .boton-mi-lista { margin-top: 0; align-self: flex-end; }

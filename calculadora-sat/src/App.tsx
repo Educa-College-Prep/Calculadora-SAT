@@ -320,7 +320,7 @@ export default function App() {
    * filtro activo distingue tres casos: cumple (se queda), no cumple (se descarta)
    * y no se puede saber (se queda, pero marcada y ordenada al final).
    */
-  const { universidadesFiltradas, universidadesSinUbicacion, faltantesPorId, muyPorEncima, conteoPolitica, sinSATOcultas } = useMemo(() => {
+  const { universidadesFiltradas, universidadesSinUbicacion, faltantesPorId, muyPorEncima, conteoPolitica } = useMemo(() => {
     const { estado, estados, excluidos, ciudad, tipos, precio, politica, sat, satRango, satSinRequisito } = filtros;
     // Un filtro solo "empuja al final" cuando el usuario realmente lo activó.
     const filtroSATActivo = sat > 0;
@@ -345,9 +345,6 @@ export default function App() {
     const muyPorEncima: Universidad[] = [];
     const encimaSinUbicacion: Universidad[] = [];
     const encimaSinPolitica: Universidad[] = [];
-    // Con rango de SAT: las que no publican SAT porque no lo piden y pasan los demás filtros.
-    // No se muestran salvo que se pida "Incluir las que no piden el SAT"; se cuentan para el botón.
-    let sinSATOcultas = 0;
 
     const lista = universidades.filter((uni) => {
       // Filtros duros: aquí no hay ambigüedad, el dato siempre existe.
@@ -408,7 +405,7 @@ export default function App() {
       if (ciudad !== 'todas' && uni.CITY !== ciudad) return false;
       (porEncima ? encimaSinPolitica : sinFiltroPolitica).push(uni);
       if (!cumplePolitica) return false;
-      if (ocultaSinSAT) { sinSATOcultas++; return false; }
+      if (ocultaSinSAT) return false;
 
       if (falta.length > 0 && uni._id != null) faltantes.set(uni._id, falta);
       if (porEncima) muyPorEncima.push(uni);
@@ -430,7 +427,7 @@ export default function App() {
     if (!filtroSATActivo) {
       return {
         universidadesFiltradas: lista, universidadesSinUbicacion: sinUbicacion, faltantesPorId: faltantes,
-        conteoNiveles: null, sinCalcular: 0, muyPorEncima, viendoMuyPorEncima: false, conteoPolitica: contarPolitica(sinFiltroPolitica), sinSATOcultas,
+        conteoNiveles: null, sinCalcular: 0, muyPorEncima, viendoMuyPorEncima: false, conteoPolitica: contarPolitica(sinFiltroPolitica),
       };
     }
     const conteo: Record<Nivel, number> = { 'Probabilidad alta': 0, 'Probabilidad media': 0, 'Probabilidad baja': 0 };
@@ -462,7 +459,7 @@ export default function App() {
       sinCalcular,
       muyPorEncima,
       viendoMuyPorEncima,
-      conteoPolitica: contarPolitica(viendoMuyPorEncima ? encimaSinPolitica : sinFiltroPolitica.filter(delNivel)), sinSATOcultas,
+      conteoPolitica: contarPolitica(viendoMuyPorEncima ? encimaSinPolitica : sinFiltroPolitica.filter(delNivel)),
     };
   }, [universidades, resultadoBusqueda, filtros, verEncimaDe, carrerasPorUnitid, ofreceCarrera, ocultarSoloCiudadanos]);
 
@@ -862,6 +859,7 @@ export default function App() {
       precio: precioMaximo, setPrecio: setPrecioMaximo,
       masDeTope, setMasDeTope,
       satRango, setSatRango,
+      satSinRequisito, setSatSinRequisito,
     };
 
     const verMuyPorEncima = () => {
@@ -920,20 +918,16 @@ export default function App() {
                       )}
                     </span>
                   ))}
-                  {/* Al lado del rango de SAT: suma (o quita) las que no publican SAT porque no lo piden. */}
-                  {satRango && (satSinRequisito ? (
+                  {/* La casilla para sumarlas está en la caja del SAT (al tocar su chip); aquí solo se ve
+                      que están incluidas, con su x para quitarlas. */}
+                  {satRango && satSinRequisito && (
                     <span className="resultados-respuesta resultados-respuesta-activa">
                       <span className="resultados-respuesta-editar resultados-sat-sin-texto">Con las que no piden el SAT</span>
                       <button type="button" className="resultados-respuesta-quitar" onClick={() => setSatSinRequisito(false)} aria-label="Quitar las que no piden el SAT">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
                       </button>
                     </span>
-                  ) : sinSATOcultas > 0 && (
-                    <button type="button" className="resultados-sat-sin" onClick={() => setSatSinRequisito(true)}>
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-                      Incluir {sinSATOcultas.toLocaleString('en-US')} que no piden el SAT
-                    </button>
-                  ))}
+                  )}
                   <button type="button" className={`resultados-mas-filtros${masFiltros ? ' resultados-mas-filtros-abierto' : ''}`}
                     aria-expanded={masFiltros} aria-controls="hoja-filtros" onClick={() => setMasFiltros(m => !m)}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
