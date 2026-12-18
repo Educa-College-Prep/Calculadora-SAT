@@ -1837,8 +1837,6 @@ html { scroll-behavior: smooth; }
   font-weight: 700;
 }
 .costos-nota { margin: 12px 0 0; }
-.costos-intl { margin: 12px 0 0; }
-.costos-sin-beca { flex-basis: 100%; font-size: 14px; color: var(--grafito-suave); }
 .costos-enlace { margin-top: 16px; text-decoration: none; }
 .con-ayuda { display: flex; align-items: center; flex-wrap: wrap; }
 
@@ -2750,7 +2748,9 @@ html { scroll-padding-top: calc(var(--alto-barra, 0px) + var(--alto-niveles, 0px
 .comparar-contra-chip-elegida { color: #fff; background: var(--navy); border-color: var(--navy); }
 .comparar-contra-chip:has(input:focus-visible) { outline: 3px solid var(--brand); outline-offset: 2px; }
 /* La columna de referencia: borde azul Educa (con sombra por dentro, para no mover nada). */
-.comparar-tabla .comparar-ref { box-shadow: inset 1.5px 0 0 var(--tinta), inset -1.5px 0 0 var(--tinta); }
+/* La de referencia: borde y un azul más tenue que el de "Mejor" (que gana si coinciden), para
+   ubicar de un vistazo contra cuál se están calculando los "más" y "menos". */
+.comparar-tabla .comparar-ref { background: #edf0fa; box-shadow: inset 1.5px 0 0 var(--tinta), inset -1.5px 0 0 var(--tinta); }
 .comparar-referencia { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--tinta); }
 /* Cuánto más o menos que la referencia: verde si es mejor, rojo si es peor, gris si la fila no juzga. */
 .comparar-dif { display: block; margin-top: 4px; font-size: 12px; font-weight: 600; line-height: 1.3; }
@@ -2880,7 +2880,7 @@ html { scroll-padding-top: calc(var(--alto-barra, 0px) + var(--alto-niveles, 0px
   .comparar-tabla th[scope="row"], .comparar-esquina, .comparar-grupo th > span { position: static; box-shadow: none; }
   .comparar-destacado td { font-size: 13px; }
   .comparar-tabla tr { break-inside: avoid; }
-  .comparar-tabla td.comparar-mejor, .comparar-insignia, .esenciales { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .comparar-tabla td.comparar-mejor, .comparar-tabla .comparar-ref, .comparar-insignia, .esenciales { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .esenciales { box-shadow: none; }
 }
 

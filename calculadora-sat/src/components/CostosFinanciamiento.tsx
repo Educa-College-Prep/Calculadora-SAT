@@ -36,23 +36,21 @@ function porIngreso(uni: Universidad, suf: 'PUB' | 'PRIV') {
  * Costos y financiamiento por perfil de estudiante, en pestañas.
  * El gobierno de EE.UU. solo publica el "después de becas" para residentes del estado
  * (públicas) o para todos (privadas). Para otros estados e internacionales ese dato no
- * existe: se muestra un aproximado = costo total − beca típica de la universidad.
- * Se abre en el perfil que el estudiante eligió (en los pasos o en Mi lista): sin ciudadanía ni
+ * existe: se muestra el costo total sin becas y una nota.
+ * Se abre en el perfil que el estudiante eligió (en Mi lista): sin ciudadanía ni
  * green card, "Internacional"; con una de las dos, el de su estado si vive en el de la universidad.
  */
 export function CostosFinanciamiento({ uni }: { uni: Universidad }) {
   const cv = calcularCostoVida(uni);
   const anios = useFuentesDatos();
   const anioCostos = anios?.scorecard.anios.matricula_y_costo_de_vida;
-  const anioBecas = anios?.ipeds.anios.becas_primer_anio;
   const anioNeto = anios?.scorecard.anios.precio_neto;
   const matIn = uni.TUITIONFEE_IN ?? null;
   const matOut = uni.TUITIONFEE_OUT ?? null;
   const matUS = matOut ?? matIn; // privadas/sin distinción: la matrícula que haya
   const hayDistincionEstado = matIn != null && matOut != null && matIn !== matOut;
 
-  // Sin dato de becas no se muestra el aviso de internacionales del bloque de becas: va aquí.
-  const notaIntl = uni.IGRNT_P == null ? 'Los internacionales no reciben ayuda del gobierno de EE.UU.; solo becas de la universidad, si las otorga.' : null;
+  const notaIntl = 'Los internacionales no reciben ayuda del gobierno de EE.UU. Algunas universidades dan becas a extranjeros: consúltalo con su oficina de ayuda financiera.';
 
   const perfiles: Perfil[] = hayDistincionEstado
     ? [
@@ -74,8 +72,6 @@ export function CostosFinanciamiento({ uni }: { uni: Universidad }) {
   const p = perfiles.find((x) => x.id === activo) ?? perfiles[0];
 
   const total = p.matricula != null && cv != null ? p.matricula + cv.valor : null;
-  // Aproximado para perfiles sin dato real: resta la beca típica de la universidad.
-  const aprox = p.netoReal == null && total != null && uni.IGRNT_A != null ? total - uni.IGRNT_A : null;
 
   return (
     <div>
@@ -111,34 +107,13 @@ export function CostosFinanciamiento({ uni }: { uni: Universidad }) {
           <p className="fuente">{anioCostos && `Año ${anioCostos}. `}Fuente: College Scorecard</p>
         </div>
 
-        {/* Cuadrícula 2: primero la beca de la universidad y debajo lo que pagarías con ella,
-            para que se vea de dónde sale ese número sin tener que hacer la cuenta. */}
+        {/* Cuadrícula 2: lo que pagarías. Solo el precio neto oficial, y solo en los perfiles que
+            ese dato representa (residentes del estado en públicas; alumnos de EE.UU. en privadas).
+            La beca promedio de la universidad (IPEDS) se quitó: no distingue a los internacionales
+            ni a los de otro estado, así que restarla daba una cifra que no se les aplica. */}
         <div className="costos-columna costos-pagarias">
-          {uni.IGRNT_P != null && (
-            <div className="costos-beca">
-              <div className="titulo-con-ayuda titulo-con-ayuda-chico">
-                <h3 className="subtitulo">Becas de la universidad</h3>
-                <InfoTooltip sobre="Becas de la universidad" texto={glosarioCampos.BECAS_1ER_ANIO} />
-              </div>
-              <p>
-                <strong className="numero">{uni.IGRNT_P}%</strong> de los alumnos de 1er año la recibe
-                {uni.IGRNT_A != null && <>, con un promedio de <strong className="numero">{formatDinero(uni.IGRNT_A)}</strong> al año</>}.
-              </p>
-              <p className="fuente">{anioBecas && `Año ${anioBecas}. `}Fuente: IPEDS</p>
-              {/* El gobierno no publica becas por nacionalidad: para extranjeros el % no es su probabilidad. */}
-              {p.id === 'intl' && (
-                <p className="nota-alerta costos-intl">
-                  <strong>Si eres internacional:</strong> no recibes ayuda del gobierno de EE.UU., solo becas de la
-                  universidad. Ese {uni.IGRNT_P}% es de todos los alumnos: la universidad no publica cuántos
-                  extranjeros la reciben, y suelen ser bastantes menos. Confírmalo con su oficina de admisión.
-                </p>
-              )}
-            </div>
-          )}
-
-          <div className={uni.IGRNT_P != null ? 'ficha-bloque' : undefined}>
+          <div>
             <h3 className="subtitulo">Lo que pagarías</h3>
-            {/* Después de becas: dato real o aproximado */}
             {p.netoReal != null ? (
               <div className="cifra-destacada">
                 <span className="cifra-destacada-valor numero">{formatDinero(p.netoReal)}</span>
@@ -148,42 +123,10 @@ export function CostosFinanciamiento({ uni }: { uni: Universidad }) {
                 </span>
                 <p className="fuente"><strong>Dato oficial</strong> de College Scorecard (Departamento de Educación de EE.UU.){anioNeto && `, año ${anioNeto}`}.</p>
               </div>
-            ) : p.id === 'intl' && total != null ? (
-              // Internacional: no se sabe si le darán beca, así que lo grande es el costo total sin
-              // beca (el mismo de la izquierda, a propósito) y la beca promedio va como posibilidad.
-              <div className="cifra-destacada">
-                <span className="cifra-destacada-valor numero">{cv?.estimado && '~'}{formatDinero(total)}</span>
-                <span className="cifra-destacada-texto">
-                  al año, sin beca
-                  <InfoTooltip sobre="Costo total anual" texto={glosarioCampos.COSTO_TOTAL_ANUAL} />
-                </span>
-                {aprox != null && aprox > 0 ? (
-                  <>
-                    <span className="costos-sin-beca">
-                      Si recibes la beca promedio de {formatDinero(uni.IGRNT_A)}, bajaría hasta{' '}
-                      <strong className="numero">~{formatDinero(aprox)}</strong> al año.
-                      <InfoTooltip sobre="el costo con la beca promedio" texto={glosarioCampos.COSTO_APROX_BECA} />
-                    </span>
-                    <p className="fuente"><strong>Valor calculado</strong>, no oficial: costo total menos la beca promedio de la universidad (IPEDS).</p>
-                  </>
-                ) : (
-                  <p className="fuente">Precio de lista: matrícula y costo de vida, antes de cualquier beca.</p>
-                )}
-              </div>
-            ) : aprox != null && aprox > 0 ? (
-              <div className="cifra-destacada">
-                <span className="cifra-destacada-valor numero">~{formatDinero(aprox)}</span>
-                <span className="cifra-destacada-texto">
-                  al año si recibes la beca promedio de {formatDinero(uni.IGRNT_A)}
-                  <InfoTooltip sobre="el costo con la beca promedio" texto={glosarioCampos.COSTO_APROX_BECA} />
-                </span>
-                {/* La beca no está garantizada: también el escenario sin ella. */}
-                <span className="costos-sin-beca">Sin beca: <strong className="numero">{cv?.estimado && '~'}{formatDinero(total)}</strong> al año</span>
-                {/* Que no se confunda con el dato oficial de la otra pestaña. */}
-                <p className="fuente"><strong>Valor calculado</strong>, no oficial: costo total menos la beca promedio de la universidad (IPEDS).</p>
-              </div>
+            ) : p.id === 'out' || p.id === 'intl' ? (
+              <p className="ayuda">El gobierno de EE.UU. no publica un precio después de becas para este perfil. Sin becas, pagarías el costo total anual.</p>
             ) : (
-              <p className="ayuda">No hay un costo después de becas publicado para este perfil.</p>
+              <p className="ayuda">No hay un costo después de becas publicado para esta universidad.</p>
             )}
           </div>
 
