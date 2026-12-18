@@ -15,7 +15,7 @@ import { CARRERAS_COMUNES, PRESUPUESTOS, TITULOS_PASOS } from '../data/pasos';
 import { FichaEstado } from './FichaEstado';
 import { TextoFuentes } from './AvisoFuentes';
 import { InfoTooltip } from './InfoTooltip';
-import { satPromedio } from '../utils/nivelSAT';
+import { noPideSAT, satPromedio } from '../utils/nivelSAT';
 
 const minusculasSinTildes = (texto: string) => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const dinero = (n: number) => `$${n.toLocaleString('en-US')}`;
@@ -56,6 +56,9 @@ interface Props {
   /** Rango de SAT promedio de las universidades (desde, hasta); null = cualquiera. */
   satRango: [number, number] | null;
   setSatRango: (rango: [number, number] | null) => void;
+  /** Con un rango elegido, sumar también las que no publican SAT porque no lo piden. */
+  satSinRequisito: boolean;
+  setSatSinRequisito: (valor: boolean) => void;
 }
 
 /**
@@ -221,7 +224,7 @@ export function FlujoPasos(props: Props) {
 /** Lo que necesita cada paso para dibujarse (sin la barra de abajo ni el recorrido). */
 type PropsContenido = Pick<Props, 'paso' | 'universidades' | 'conteoEstados' | 'carreras' | 'setCarreras' | 'archivoCarreras'
   | 'estados' | 'setEstados' | 'excluidos' | 'setExcluidos' | 'precio' | 'setPrecio' | 'masDeTope' | 'setMasDeTope'
-  | 'satRango' | 'setSatRango'>;
+  | 'satRango' | 'setSatRango' | 'satSinRequisito' | 'setSatSinRequisito'>;
 
 /** La pregunta de un paso: la usan los pasos y la burbuja de los resultados. */
 function ContenidoPaso(p: PropsContenido) {
@@ -237,7 +240,8 @@ function ContenidoPaso(p: PropsContenido) {
           universidades={p.universidades} />
       )}
       {p.paso === 4 && (
-        <PasoSAT satRango={p.satRango} setSatRango={p.setSatRango} universidades={p.universidades} />
+        <PasoSAT satRango={p.satRango} setSatRango={p.setSatRango} universidades={p.universidades}
+          satSinRequisito={p.satSinRequisito} setSatSinRequisito={p.setSatSinRequisito} />
       )}
     </>
   );
@@ -571,13 +575,16 @@ const AYUDA_SAT = 'El SAT es un examen de matemática y de lectura y redacción,
 /** Extremos del deslizador del SAT y su paso. Con las dos manijas en los extremos = cualquier SAT. */
 const SAT_MIN = 400, SAT_MAX = 1600, SAT_PASO = 10, SAT_SEPARACION = 50;
 
-function PasoSAT({ satRango, setSatRango, universidades }: {
+function PasoSAT({ satRango, setSatRango, universidades, satSinRequisito, setSatSinRequisito }: {
   satRango: [number, number] | null; setSatRango: (r: [number, number] | null) => void; universidades: Universidad[];
+  satSinRequisito: boolean; setSatSinRequisito: (valor: boolean) => void;
 }) {
   // Un deslizador con dos manijas (desde y hasta), sin cuadros ni campos: se arrastra y listo.
   const [desde, hasta] = satRango ?? [SAT_MIN, SAT_MAX];
   const promedios = useMemo(() => universidades.map(satPromedio).filter((p): p is number => p != null), [universidades]);
   const enRango = promedios.filter(p => p >= desde && p <= hasta).length;
+  // Las que no publican SAT porque no lo piden: se suman con la casilla de al lado de la cuenta.
+  const sinRequisito = useMemo(() => universidades.filter(u => satPromedio(u) == null && noPideSAT(u)).length, [universidades]);
   const todo = desde <= SAT_MIN && hasta >= SAT_MAX;
   const cambiar = (d: number, h: number) => setSatRango(d <= SAT_MIN && h >= SAT_MAX ? null : [d, h]);
   const pct = (v: number) => `${((v - SAT_MIN) / (SAT_MAX - SAT_MIN)) * 100}%`;
@@ -590,7 +597,7 @@ function PasoSAT({ satRango, setSatRango, universidades }: {
         <h1 id="paso-titulo" className="flujo-titulo" tabIndex={-1}>¿Qué SAT promedio buscas?</h1>
         <InfoTooltip sobre="el SAT" texto={AYUDA_SAT} />
       </div>
-      <p className="flujo-subtitulo">El puntaje SAT promedio de los alumnos de cada universidad. En los resultados también puedes sumar las que no piden el SAT.</p>
+      <p className="flujo-subtitulo">El puntaje SAT promedio de los alumnos de cada universidad. También puedes sumar las que no piden el SAT.</p>
 
       <div className="sat-rango">
         <p className="sat-rango-valor" aria-live="polite">
@@ -598,6 +605,14 @@ function PasoSAT({ satRango, setSatRango, universidades }: {
           <span className="sat-rango-cuenta">
             {(todo ? promedios.length : enRango).toLocaleString('en-US')} universidades publican un SAT promedio {todo ? '' : 'en este rango'}
           </span>
+          {/* Al costado de la cuenta: con un rango elegido, sumar las que no piden el SAT. Sin rango no
+              hace falta (ya se ven todas). */}
+          {!todo && sinRequisito > 0 && (
+            <label className={`sat-sin-requisito${satSinRequisito ? ' sat-sin-requisito-activo' : ''}`}>
+              <input type="checkbox" checked={satSinRequisito} onChange={e => setSatSinRequisito(e.target.checked)} />
+              Incluir {sinRequisito.toLocaleString('en-US')} que no piden el SAT
+            </label>
+          )}
         </p>
         <div className="sat-deslizante">
           <span className="sat-riel" aria-hidden="true" />
