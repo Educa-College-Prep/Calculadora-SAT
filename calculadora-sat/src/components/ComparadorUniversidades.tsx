@@ -600,11 +600,10 @@ export function ComparadorUniversidades({
                   )}
                 </div>
               </div>
-              <div className="mi-lista-control mi-lista-control-perfil">
-                <span className="mi-lista-control-etiqueta">Calcular costos para ti</span>
-                <div className="perfil">
-                  <PreguntasPerfil perfil={perfil} setPerfil={setPerfil} />
-                </div>
+              {/* Las dos preguntas del perfil entran en la grilla de los controles como dos más
+                  (ver .mi-lista-controles): cada una con su etiqueta arriba, como Tu SAT y el orden. */}
+              <div className="mi-lista-control-perfil">
+                <PreguntasPerfil perfil={perfil} setPerfil={setPerfil} />
               </div>
               <label className="mi-lista-control mi-lista-orden">
                 <span className="mi-lista-control-etiqueta">Ordenar por</span>
