@@ -4,6 +4,7 @@ import type { Universidad } from '../types';
 import { formatDinero, formatPorcentaje, formatNivel, formatPoliticaSAT } from '../utils/formatters';
 import { glosarioCampos } from '../utils/glosarioCampos';
 import { calcularCostoVida } from '../utils/costos';
+import { usePerfil, costosSegunPerfil, textoPerfil } from '../utils/perfil';
 import { etiquetaSAT, etiquetaSelectividad } from '../utils/etiquetasNivel';
 import type { EtiquetaNivel } from '../utils/etiquetasNivel';
 import { similaresParaFicha } from '../utils/similares';
@@ -186,10 +187,17 @@ const claseControl = (control: string | null) =>
   control === 'Pública' ? 'marca marca-publica' : 'marca marca-privada';
 
 export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada, universidades, onSeleccionar, indiceBusqueda, puntajeSAT, onCambiarPuntajeSAT }: Props) {
-  const matricula = uni.TUITIONFEE_OUT ?? uni.TUITIONFEE_IN ?? null;
-  // Lo que cuesta un año para alguien de fuera del estado (el público de esta web): matrícula + vida.
+  // Lo que cuesta un año según quién eres (lo preguntan los pasos y Mi lista): la matrícula del
+  // estado si tienes ciudadanía o green card y vives en el de la universidad; si no, la de fuera.
+  // Antes era siempre la de fuera: con green card en California, UCLA decía $53,331 en vez de $15,729.
+  const [perfil] = usePerfil();
+  const costos = costosSegunPerfil(uni, perfil);
+  const matricula = costos.matricula;
   const costoVida = calcularCostoVida(uni);
-  const costoTotal = matricula != null && costoVida ? matricula + costoVida.valor : null;
+  const costoTotal = costos.total;
+  const ayudaMatricula = costos.tipoMatricula === 'estado' ? glosarioCampos.TUITIONFEE_IN
+    : costos.tipoMatricula === 'fuera' ? glosarioCampos.TUITIONFEE_OUT : glosarioCampos.TUITIONFEE_UNICA;
+  const ayudaTotal = `Matrícula ${costos.tipoMatricula === 'estado' ? 'del estado' : costos.tipoMatricula === 'fuera' ? 'para alumnos de otros estados y del extranjero' : 'anual'} + costo de vida, antes de becas. Calculado para: ${textoPerfil(perfil)}. Abajo, en "Costos y financiamiento", lo ves con más detalle.`;
   const aprox = costoVida?.estimado ? '~' : '';
   const ranking = posicionUSNews(uni);
   const similares = useMemo(() => similaresParaFicha(uni, universidades), [uni, universidades]);
@@ -327,13 +335,11 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
             nivel={etiquetaSelectividad(uni.ADM_RATE)} />
           <Esencial etiqueta="Puntaje SAT promedio" corta="SAT promedio" valor={uni.SAT_AVG != null ? String(uni.SAT_AVG) : null}
             nivel={etiquetaSAT(uni.SAT_AVG, uni.ADMCON7)} />
-          <Esencial etiqueta="Matrícula anual" valor={formatDinero(matricula)}
-            ayuda={uni.TUITIONFEE_IN != null && uni.TUITIONFEE_OUT != null && uni.TUITIONFEE_IN !== uni.TUITIONFEE_OUT
-              ? glosarioCampos.TUITIONFEE_OUT : glosarioCampos.TUITIONFEE_UNICA} />
+          <Esencial etiqueta="Matrícula anual" valor={formatDinero(matricula)} ayuda={ayudaMatricula} />
           <Esencial etiqueta="Costo de vida al año" valor={costoVida ? aprox + formatDinero(costoVida.valor) : null}
             ayuda={costoVida?.estimado ? glosarioCampos.COSTO_VIDA_ESTIMADO : glosarioCampos.COSTO_VIDA} />
           <Esencial etiqueta="Costo anual total" valor={costoTotal != null ? aprox + formatDinero(costoTotal) : null}
-            ayuda={glosarioCampos.COSTO_TOTAL_ESENCIAL} />
+            ayuda={ayudaTotal} />
         </dl>
         <SobreUniversidad uni={uni} />
       </Banda>
