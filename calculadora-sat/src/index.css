@@ -3186,7 +3186,27 @@ html { scroll-padding-top: calc(var(--alto-barra, 0px) + var(--alto-niveles, 0px
 .flujo-grupo legend { padding: 0 0 10px; font-size: 15px; font-weight: 600; }
 
 /* Paso 2: el mapa sin marco, sobre el fondo, y la ficha del estado angosta, pegada a la derecha. */
-.flujo-donde { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px 40px; align-items: start; }
+.flujo-donde {
+  /* La columna del mapa mide lo que mide el mapa (que depende del alto de la pantalla, ver
+     --libre abajo) y la ficha del estado se queda con el resto: antes la ficha medía 300px fijos y
+     el sobrante quedaba como un hueco entre el mapa y la ficha. */
+  /* 248px: barras, título en una línea, ayuda y leyenda (con el título a todo lo ancho ya no hay
+     que reservar una segunda línea). En el celular y hasta 960px el mapa usa todo el ancho. */
+  --libre: calc(100vh - var(--alto-barra, 98px) - 248px);
+  --ancho-mapa: clamp(400px, calc(var(--libre) * 1.32), 1080px);
+  display: grid; grid-template-columns: minmax(0, var(--ancho-mapa)) minmax(300px, 1fr); gap: 28px 40px; align-items: start;
+}
+/* En escritorio el título y los dos modos van en una fila a todo lo ancho, encima del mapa y de la
+   ficha: así caben siempre en una línea, aunque la columna del mapa sea angosta (si bajaban a dos o
+   tres líneas, empujaban el mapa debajo de la barra de abajo). */
+@media (min-width: 961px) {
+  /* Con ".flujo-donde >" delante: las reglas de estas piezas están más abajo y, si no, ganaban. */
+  .flujo-donde { row-gap: 12px; }
+  .flujo-donde > .flujo-donde-mapa { display: contents; }
+  .flujo-donde .flujo-donde-cabeza { grid-column: 1 / -1; }
+  .flujo-donde .flujo-donde-mapa > .cuadritos { grid-column: 1; }
+  .flujo-donde > .flujo-donde-ficha { grid-column: 2; grid-row: 2 / span 2; }
+}
 .flujo-donde-mapa { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 /* En el paso del mapa, menos aire arriba y abajo: ese alto va al mapa. */
 .flujo-cuerpo:has(> .flujo-donde) { padding-block: 16px; }
@@ -3195,9 +3215,7 @@ html { scroll-padding-top: calc(var(--alto-barra, 0px) + var(--alto-niveles, 0px
 /* El ancho del mapa sale del alto que queda libre (la grilla es 11×8): así la última fila (Texas,
    Florida) nunca queda tapada por la barra fija de abajo. --libre = la pantalla menos todo lo que
    no es mapa (barras de arriba y abajo, título, ayuda y leyenda), medido en el navegador. */
-.flujo-donde-mapa .cuadritos { --libre: calc(100vh - var(--alto-barra, 98px) - 268px); width: 100%; max-width: clamp(400px, calc(var(--libre) * 1.32), 1080px); }
-/* Desde 1400px el título y los dos modos caben en una sola fila: queda más alto para el mapa. */
-@media (min-width: 1400px) { .flujo-donde-mapa .cuadritos { --libre: calc(100vh - var(--alto-barra, 98px) - 236px); } }
+.flujo-donde-mapa .cuadritos { width: 100%; max-width: var(--ancho-mapa); }
 @media (max-width: 960px) { .flujo-donde { grid-template-columns: minmax(0, 1fr); } }
 .flujo-donde-ficha {
   position: sticky; top: calc(var(--alto-barra, 0px) + 16px);
@@ -3429,37 +3447,6 @@ html:has(.flujo) { scroll-padding-bottom: 120px; }
 .hoja-envoltorio { display: contents; }
 .hoja-abierta .hoja-mas-filtros { display: none !important; }
 
-/* ---------- Resultados: el mapa en una burbuja ---------- */
-.burbuja-mapa { /* El panel va después del botón en el HTML (orden del teclado) pero se ve encima. */ position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 1050; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 10px; }
-.burbuja-mapa-boton {
-  display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 20px 0 16px;
-  font: inherit; color: #fff; background: var(--tinta-fuerte); border: 0; border-radius: 999px; cursor: pointer;
-  box-shadow: 0 10px 28px rgba(28, 44, 110, 0.35);
-}
-.burbuja-mapa-boton:hover { background: var(--tinta); }
-.burbuja-mapa-texto { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
-.burbuja-mapa-etiqueta { font-size: 12px; color: var(--tinta-suave); }
-.burbuja-mapa-resumen { font-size: 15px; font-weight: 600; }
-.burbuja-mapa-abierta .burbuja-mapa-boton { background: var(--tinta); }
-.burbuja-mapa-panel {
-  /* Debajo de la barra de Educa (fija arriba) y encima de la burbuja. */
-  /* Sin scroll propio: si no cabe, se desplaza solo la ficha (.burbuja-mapa-ficha), nunca el mapa. */
-  width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 190px); overflow: hidden;
-  display: flex; flex-direction: column; gap: 12px; padding: 18px 20px;
-  background: var(--hoja); border: 1px solid var(--linea); border-radius: var(--radio);
-  box-shadow: 0 18px 48px rgba(28, 44, 110, 0.25);
-  transform-origin: bottom right; animation: burbuja-abrir 160ms ease-out;
-}
-.burbuja-mapa-cabecera h2:focus { outline: none; }
-.burbuja-mapa-cabecera h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--tinta-fuerte); }
-.burbuja-mapa-cabecera span { font-size: 13px; color: var(--grafito-suave); }
-@keyframes burbuja-abrir { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .burbuja-mapa-panel { animation: none; } }
-.burbuja-mapa-cabecera { display: flex; flex-direction: column; gap: 2px; }
-/* Arriba, la ficha del estado: es la que se encoge y se desplaza cuando el panel no cabe. */
-.burbuja-mapa-ficha { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 12px; border-bottom: 1px solid var(--linea); }
-/* Abajo, el título y el mapa: siempre enteros y en el mismo lugar, junto a la burbuja. */
-.burbuja-mapa-fijo { flex: none; display: flex; flex-direction: column; gap: 12px; }
 /* Globito con el nombre del estado, sobre el cuadrito que tiene el mouse (o el foco del teclado). */
 .cuadrito-globo {
   position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
@@ -3485,18 +3472,18 @@ html:has(.flujo) { scroll-padding-bottom: 120px; }
    ========================================================= */
 
 /* ---------- Al tocar ----------
-   Chrome en Android pinta un recuadro azul sobre todo lo que se toca (el "botón" del mapa se
-   veía como un cuadrado azul entero). Se quita, y en su lugar lo tocado se oscurece y se hunde
+   Chrome en Android pinta un recuadro azul sobre todo lo que se toca (los botones se veían
+   como un cuadrado azul entero). Se quita, y en su lugar lo tocado se oscurece y se hunde
    apenas mientras el dedo está encima, como en YouTube. Solo en pantallas táctiles. */
 html { -webkit-tap-highlight-color: transparent; }
 @media (hover: none) {
   :where(button, a, label.flujo-caja, .segmento label) { transition: filter 0.12s ease, transform 0.12s ease; }
   :where(button, a, label.flujo-caja, .segmento label):active { filter: brightness(0.93); }
   :where(.boton, .boton-sol, .boton-marino, .flujo-pastilla, .flujo-caja, .flujo-boton-gris, .resultados-mas-filtros,
-    .burbuja-mapa-boton, .barra-educa-lista, .barra-educa-buscar, .boton-guardar):active { transform: scale(0.97); }
+    .barra-educa-lista, .barra-educa-buscar, .boton-guardar):active { transform: scale(0.97); }
 }
 @media (prefers-reduced-motion: reduce) {
-  :where(.boton, .boton-sol, .flujo-pastilla, .flujo-caja, .flujo-boton-gris, .burbuja-mapa-boton, .barra-educa-lista):active { transform: none; }
+  :where(.boton, .boton-sol, .flujo-pastilla, .flujo-caja, .flujo-boton-gris, .barra-educa-lista):active { transform: none; }
 }
 
 /* ---------- Barra de arriba: "Comparar Mi lista" en la ficha y la lupa en celular ---------- */
@@ -3628,23 +3615,6 @@ html[data-vista='ficha'] .barra-educa-lista-largo { display: none; }
   .dato-valor { font-size: 15px; }
 }
 
-/* ---------- Burbuja del mapa (celular) ---------- */
-@media (max-width: 640px) {
-  /* El panel, centrado y a lo ancho, y nunca más alto que lo que queda bajo la barra de Educa:
-     antes su parte de arriba quedaba detrás de la barra y no se leía. La caja ocupa todo el ancho
-     pero solo atrapa toques en sus hijos (si no, tapaba las filas de la lista). */
-  .burbuja-mapa { left: 8px; right: 8px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); pointer-events: none; }
-  .burbuja-mapa > * { pointer-events: auto; }
-  .burbuja-mapa-panel {
-    width: 100%; box-sizing: border-box; padding: 14px 10px;
-    max-height: calc(100dvh - var(--alto-barra, 64px) - 96px);
-  }
-  .burbuja-mapa-boton { min-height: 48px; padding: 0 16px 0 12px; }
-  /* Cuadritos más grandes: casi sin espacio entre ellos, pero siguen entrando todos los estados. */
-  .burbuja-mapa-panel .cuadritos-grilla { gap: 2px; }
-  .burbuja-mapa-panel .cuadrito { border-radius: 5px; }
-  .burbuja-mapa-panel .cuadrito-sigla { font-size: 12px; }
-}
 /* Mantener el dedo apretado y arrastrar pinta los estados (MapaCuadritos): sin el menú ni la
    selección de texto que el celular abre con un toque largo. */
 .cuadritos-grilla { -webkit-touch-callout: none; }
