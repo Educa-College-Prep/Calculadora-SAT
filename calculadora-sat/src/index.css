@@ -1650,12 +1650,6 @@ html { scroll-behavior: smooth; }
 .salarios-borrar:hover { color: var(--ink); background: var(--brand-soft); }
 .salarios-estado { min-height: 1.4em; margin: 6px 0 10px; font-size: 13px; color: var(--muted); }
 
-.salarios-leyenda { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
-.salarios-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
-.ley-uno, .ley-cuatro { width: 11px; height: 11px; border-radius: 50%; }
-.ley-uno { border: 2.5px solid var(--bar); }
-.ley-cuatro { background: var(--bar); }
-.ley-mediana { width: 2px; height: 14px; background: var(--muted); opacity: 0.7; }
 
 /* A todo el ancho de la tarjeta: cuanto más larga la línea, más se notan las diferencias. */
 .sal-cabecera, .sal-fila {
@@ -1683,12 +1677,6 @@ html { scroll-behavior: smooth; }
 .sal-cuatro { font-size: 21px; font-weight: 800; letter-spacing: -0.01em; }
 
 /* La línea punto a punto, debajo del nombre y los montos. */
-.sal-linea { position: relative; grid-column: 2 / -1; height: 16px; }
-.sal-riel { position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: var(--rail); border-radius: 2px; }
-.sal-mediana { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--muted); opacity: 0.6; }
-.sal-punto { position: absolute; top: 2px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; }
-.sal-punto-uno { background: var(--surface); border: 2.5px solid var(--bar); }
-.sal-punto-cuatro { background: var(--bar); }
 
 .salarios-vacio { padding: 18px 20px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; }
 .salarios-vacio p { margin: 0 0 6px; }
