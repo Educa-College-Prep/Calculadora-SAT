@@ -147,6 +147,14 @@ export function CostosFinanciamiento({ uni }: { uni: Universidad }) {
                   <InfoTooltip sobre="el precio neto" texto={glosarioCampos.NPT4_PUB} />
                 </span>
                 <p className="fuente"><strong>Dato oficial</strong> de College Scorecard (Departamento de Educación de EE.UU.){anioNeto && `, año ${anioNeto}`}.</p>
+                {/* La beca de arriba está justo encima y parecía que este número salía de restarla.
+                    No: descuenta también las ayudas del gobierno y del estado, y es de otro grupo. */}
+                {uni.IGRNT_A != null && (
+                  <p className="fuente">
+                    No es el costo menos la beca de arriba: descuenta todas las ayudas (del gobierno de EE. UU., del
+                    estado y de la universidad) y es el promedio de los alumnos que reciben ayuda del gobierno.
+                  </p>
+                )}
               </div>
             ) : p.id === 'intl' && total != null ? (
               // Internacional: no se sabe si le darán beca, así que lo grande es el costo total sin
