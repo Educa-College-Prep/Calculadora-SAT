@@ -21,6 +21,10 @@ export function nombreCorto(instnm: string): string {
   if (recortado.length > 22) {
     const sigla = alias.find(esSigla);
     if (sigla) return sigla;
+    // "Franklin W Olin College of Engineering" → "Franklin W Olin College": se corta lo que
+    // sigue a "College of", "Institute of" o "School of", que suele ser la especialidad.
+    const tipo = recortado.match(/^(.+?) (College|Institute|School) of .+$/);
+    if (tipo && tipo[1].length >= 3) return `${tipo[1]} ${tipo[2]}`;
   }
   return recortado;
 }
