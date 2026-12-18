@@ -5,8 +5,7 @@ import type { Universidad } from '../types';
 import { formatDinero, formatPorcentaje, formatPoliticaSAT } from '../utils/formatters';
 import { glosarioCampos } from '../utils/glosarioCampos';
 import { posicionUSNews, nivelRanking, textoPuesto, NOMBRE_LISTA, FUENTE_USNEWS, EDICION_USNEWS } from '../data/rankingUSNews';
-import { clasificar, rangoSAT, NIVELES, AYUDA_NIVELES } from '../utils/nivelSAT';
-import type { Nivel } from '../utils/nivelSAT';
+import { rangoSAT } from '../utils/nivelSAT';
 import { costosSegunPerfil, usePerfil, textoPerfil, resumenPerfil, esInternacional } from '../utils/perfil';
 import type { CostosPerfil, Perfil } from '../utils/perfil';
 import { NOMBRES_ESTADOS } from '../utils/estados';
@@ -16,10 +15,8 @@ import { claveUniversidad } from '../utils/useMiLista';
 import { buscarUniversidades } from '../utils/busqueda';
 import type { IndiceBusqueda } from '../utils/busqueda';
 import { InfoTooltip } from './InfoTooltip';
-import { EtiquetaNivel } from './EtiquetaNivel';
 import { FotoUniversidad } from './FotoUniversidad';
 import { Buscador } from './Buscador';
-import { InputTotalSAT } from './Filtros';
 import { CONTACTO, ID_BUSCADOR_BARRA } from './BarraEduca';
 import { createPortal } from 'react-dom';
 import { useMedia } from '../utils/useMedia';
@@ -41,9 +38,6 @@ interface Props {
   claves: string[];
   guardadas: Set<string>;
   indiceBusqueda: IndiceBusqueda;
-  /** Tu SAT total, el mismo de la portada y la ficha (0 = sin puntaje). */
-  puntajeSAT: number;
-  onCambiarPuntajeSAT: (total: number) => void;
   onSeleccionar: (uni: Universidad) => void;
   onAgregar: (uni: Universidad) => void;
   onQuitar: (uni: Universidad) => void;
@@ -59,7 +53,6 @@ interface Props {
 /** Lo que una fila necesita saber de cada universidad, ya calculado una vez. */
 interface Contexto {
   costos: CostosPerfil;
-  nivel: Nivel | null;
 }
 
 interface Fila {
@@ -85,13 +78,12 @@ interface Fila {
 
 interface Grupo { titulo: string; filas: Fila[]; destacado?: boolean }
 
-type Orden = 'guardado' | 'probabilidad' | 'costo' | 'admision';
+type Orden = 'guardado' | 'costo' | 'admision';
 
 /** Textos cortos a propósito: el selector muestra la opción elegida y en celular mide la mitad
  *  del ancho (~110px de texto, descontando la flecha). Con "(menor primero)" y similares se cortaban a la mitad. */
 const ORDENES: { id: Orden; texto: string }[] = [
   { id: 'guardado', texto: 'Guardadas' },
-  { id: 'probabilidad', texto: 'Más probables' },
   { id: 'costo', texto: 'Menor costo' },
   { id: 'admision', texto: 'Admiten más' },
 ];
@@ -99,7 +91,6 @@ const ORDENES: { id: Orden; texto: string }[] = [
 /** Si no usa el SAT, se dice: explica por qué no hay puntajes. */
 const sinSAT = (u: Universidad) => u.ADMCON7 === 'Ni requerido ni recomendado' ? 'No usa el SAT' : null;
 
-const ordenNivel = (n: Nivel | null) => n == null ? 3 : NIVELES.findIndex(x => x.nivel === n);
 
 function formatear(valor: number | null | undefined, formato: Fila['formato']): string | null {
   if (valor == null) return null;
@@ -108,27 +99,16 @@ function formatear(valor: number | null | undefined, formato: Fila['formato']): 
   return valor.toLocaleString('en-US');
 }
 
-function grupos(perfil: Perfil, puntaje: number): Grupo[] {
+function grupos(perfil: Perfil): Grupo[] {
   // Con ciudadanía o green card: recibe ayuda federal (precio neto) y compite por becas como cualquiera.
   const residente = !esInternacional(perfil);
   return [
     {
-      // Lo que más pesa para decidir va primero y en grande: posibilidades, admisión, costo y salario.
+      // Lo que más pesa para decidir va primero y en grande: admisión, costo y salario. (La fila de
+      // "Tus posibilidades de entrar" se quitó el 18/12/2026: Mi lista ya no pide tu puntaje.)
       titulo: 'Lo esencial',
       destacado: true,
       filas: [
-        {
-          etiqueta: 'Tus posibilidades de entrar',
-          ayuda: AYUDA_NIVELES,
-          aLoAncho: () => puntaje > 0 ? null : 'Escribe tu SAT en "Tu SAT" (arriba de la tabla; en el celular, en "Más filtros") para ver tus posibilidades en cada una.',
-          // Corta ("Alta"): la fila ya dice que se habla de tus posibilidades.
-          // "Probabilidad alta" → "Alta", como la etiqueta corta de la celda.
-          plano: (_, c) => c.nivel ? c.nivel.charAt(13).toUpperCase() + c.nivel.slice(14) : null,
-          texto: (u, c) => c.nivel
-            // key: al cambiar el puntaje, la etiqueta nueva entra con su animación.
-            ? <span key={c.nivel} className="cifra-cambia"><EtiquetaNivel nivel={c.nivel} corta /></span>
-            : <span className="comparar-sin-dato">{sinSAT(u) ?? 'No publica puntajes SAT'}</span>,
-        },
         { etiqueta: 'Tasa de admisión', numero: u => u.ADM_RATE, formato: 'porcentaje' },
         {
           etiqueta: 'Costo anual total',
@@ -360,13 +340,11 @@ function useCabeceraPegada(envolturaRef: RefObject<HTMLDivElement | null>, thead
  * clara; al final, el siguiente paso con Educa. Quitar o vaciar se puede deshacer.
  */
 export function ComparadorUniversidades({
-  universidades, claves, guardadas, indiceBusqueda, puntajeSAT, onCambiarPuntajeSAT,
+  universidades, claves, guardadas, indiceBusqueda,
   onSeleccionar, onAgregar, onQuitar, onVaciar, onRestaurar, onVolver, avisoInicial, onAvisoInicialVisto,
 }: Props) {
   const [perfil, setPerfil] = usePerfil();
   const [orden, setOrden] = useState<Orden>('guardado');
-  // Una vez escrito el puntaje, su campo se reemplaza por el resumen; esto lo vuelve a abrir.
-  const [cambiandoPuntaje, setCambiandoPuntaje] = useState(false);
   /** Solo en celular (en escritorio el CSS los muestra siempre): los controles de la tabla, desplegados. */
   const [verControles, setVerControles] = useState(false);
   /** "Comparar contra": la universidad de referencia (su clave), o null = nadie. */
@@ -408,8 +386,7 @@ export function ComparadorUniversidades({
   // ---------- Datos de cada universidad, calculados una vez ----------
   const contextos = useMemo(() => new Map(universidades.map(u => [u, {
     costos: costosSegunPerfil(u, perfil),
-    nivel: puntajeSAT > 0 ? clasificar(u, puntajeSAT) : null,
-  }])), [universidades, perfil, puntajeSAT]);
+  }])), [universidades, perfil]);
   const ctx = (u: Universidad) => contextos.get(u)!;
 
   const ordenadas = useMemo(() => {
@@ -420,18 +397,15 @@ export function ComparadorUniversidades({
       if (x == null || y == null) return (x == null ? 1 : 0) - (y == null ? 1 : 0);
       return (x - y) * signo;
     };
-    if (orden === 'probabilidad') lista.sort((a, b) => ordenNivel(contextos.get(a)!.nivel) - ordenNivel(contextos.get(b)!.nivel));
     if (orden === 'costo') lista.sort(porNumero(u => contextos.get(u)!.costos.total, 1));
     if (orden === 'admision') lista.sort(porNumero(u => u.ADM_RATE, -1));
     return lista;
   }, [universidades, orden, contextos]);
 
-  const GRUPOS = useMemo(() => grupos(perfil, puntajeSAT), [perfil, puntajeSAT]);
+  const GRUPOS = useMemo(() => grupos(perfil), [perfil]);
   // ¿Se mezclan colleges de 2 años con universidades de 4? Entonces en costos solo compiten las de 4.
   const mezclaNiveles = ordenadas.some(u => u.ICLEVEL === '4-Year') && ordenadas.some(u => u.ICLEVEL !== '4-Year');
 
-  // Lo usa el cierre de la página, que cambia si la lista no tiene ninguna de probabilidad alta.
-  const conteo = NIVELES.map(n => ({ ...n, cantidad: ordenadas.filter(u => ctx(u).nivel === n.nivel).length }));
 
   const envolturaRef = useRef<HTMLDivElement>(null);
   const theadRef = useRef<HTMLTableSectionElement>(null);
@@ -573,33 +547,14 @@ export function ComparadorUniversidades({
               {verControles ? 'Ocultar filtros' : 'Más filtros'}
               {!verControles && (
                 <span className="mi-lista-resumen-controles">
-                  {/* "Sin SAT" a la vista: la tabla pide el puntaje, y en celular el campo está aquí dentro. */}
-                  {[puntajeSAT > 0 ? `SAT ${puntajeSAT}` : 'Sin SAT', resumenPerfil(perfil),
+                  {[resumenPerfil(perfil),
                     ORDENES.find(o => o.id === orden)?.texto].filter(Boolean).join(' · ')}
                 </span>
               )}
             </button>
-            {/* Puntaje, perfil y orden: cambian lo que muestra la tabla, por eso van justo encima de ella.
+            {/* Perfil y orden: cambian lo que muestra la tabla, por eso van justo encima de ella.
                 Cada control lleva su etiqueta arriba, como los campos de la hoja de filtros. */}
             <div id="mi-lista-controles" className={`mi-lista-controles${verControles ? ' mi-lista-controles-abiertos' : ''}`}>
-              {/* El puntaje sigue haciendo falta para la fila de posibilidades de la tabla. */}
-              <div className="mi-lista-control mi-lista-control-puntaje">
-                <span className="mi-lista-control-etiqueta">Tu SAT</span>
-                <div className="mi-lista-puntaje">
-                  {puntajeSAT > 0 && !cambiandoPuntaje ? (
-                    <div className="total-sat total-sat-listo mi-lista-puntaje-listo">
-                      <strong className="numero mi-lista-puntaje-valor">{puntajeSAT}</strong>
-                      <button type="button" className="mi-lista-puntaje-cambiar" onClick={() => setCambiandoPuntaje(true)} aria-label="Cambiar mi puntaje SAT">Cambiar</button>
-                    </div>
-                  ) : (
-                    <>
-                      <InputTotalSAT id="sat-total-lista" etiqueta="Tu SAT" total={0} autoFocus={cambiandoPuntaje} placeholder="1250"
-                        onEscribir={() => {}} setSoloTotal={v => { if (v > 0) { onCambiarPuntajeSAT(v); setCambiandoPuntaje(false); } }} />
-                      {cambiandoPuntaje && <button type="button" className="mi-lista-puntaje-cambiar" onClick={() => setCambiandoPuntaje(false)}>Cancelar</button>}
-                    </>
-                  )}
-                </div>
-              </div>
               {/* Las dos preguntas del perfil entran en la grilla de los controles como dos más
                   (ver .mi-lista-controles): cada una con su etiqueta arriba, como Tu SAT y el orden. */}
               <div className="mi-lista-control-perfil">
@@ -609,7 +564,7 @@ export function ComparadorUniversidades({
                 <span className="mi-lista-control-etiqueta">Ordenar por</span>
                 <select value={orden} onChange={e => setOrden(e.target.value as Orden)}>
                   {ORDENES.map(o => (
-                    <option key={o.id} value={o.id} disabled={o.id === 'probabilidad' && puntajeSAT === 0}>{o.texto}</option>
+                    <option key={o.id} value={o.id}>{o.texto}</option>
                   ))}
                 </select>
               </label>
@@ -790,14 +745,10 @@ export function ComparadorUniversidades({
           <div className="in cierre-educa">
             <div className="cierre-educa-texto">
               <h2 id="cierre-lista-titulo" className="banda-titulo">
-                {puntajeSAT > 0 && conteo[0].cantidad === 0 && conteo.some(c => c.cantidad > 0)
-                  ? 'Tu lista todavía no tiene universidades con probabilidad alta.'
-                  : '¿Revisamos tu lista con un consejero de Educa?'}
+                ¿Revisamos tu lista con un consejero de Educa?
               </h2>
               <p>
-                {puntajeSAT > 0 && conteo[0].cantidad === 0 && conteo.some(c => c.cantidad > 0)
-                  ? 'Un consejero de Educa te ayuda a equilibrarla con universidades donde tienes más posibilidades, y en el curso SAT te preparas para subir tu puntaje.'
-                  : 'Te ayudamos a confirmar que tu lista esté equilibrada, a entender los costos y a preparar cada postulación.'}
+                Te ayudamos a confirmar que tu lista esté equilibrada, a entender los costos y a preparar cada postulación.
               </p>
             </div>
             <div className="cierre-educa-accion">

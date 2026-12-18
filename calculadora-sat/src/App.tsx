@@ -824,8 +824,6 @@ export default function App() {
           claves={miLista.claves}
           guardadas={miLista.guardadas}
           indiceBusqueda={indiceBusqueda}
-          puntajeSAT={puntajeTotal}
-          onCambiarPuntajeSAT={total => { setPuntajeMath(0); setPuntajeLectura(0); setPuntajeSoloTotal(total); }}
           onSeleccionar={seleccionarUniversidad}
           onAgregar={miLista.alternar}
           onQuitar={miLista.quitar}
