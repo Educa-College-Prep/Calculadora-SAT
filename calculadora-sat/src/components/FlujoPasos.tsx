@@ -15,7 +15,7 @@ import { CARRERAS_COMUNES, PRESUPUESTOS, TITULOS_PASOS } from '../data/pasos';
 import { FichaEstado } from './FichaEstado';
 import { TextoFuentes } from './AvisoFuentes';
 import { InfoTooltip } from './InfoTooltip';
-import { satPromedio, RANGOS_SAT } from '../utils/nivelSAT';
+import { satPromedio } from '../utils/nivelSAT';
 
 const minusculasSinTildes = (texto: string) => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const dinero = (n: number) => `$${n.toLocaleString('en-US')}`;
@@ -568,29 +568,19 @@ function PasoPresupuesto({ precio, setPrecio, masDeTope, setMasDeTope, universid
 /** Qué es el SAT, para quien nunca lo escuchó (la "?" del título del paso 4). */
 const AYUDA_SAT = 'El SAT es un examen de matemática y de lectura y redacción, en inglés, que piden muchas universidades de EE. UU. para admitir estudiantes. El puntaje va de 400 a 1600 y se puede dar varias veces, también desde fuera de EE. UU. Hoy muchas universidades lo dejan opcional o no lo toman en cuenta.';
 
+/** Extremos del deslizador del SAT y su paso. Con las dos manijas en los extremos = cualquier SAT. */
+const SAT_MIN = 400, SAT_MAX = 1600, SAT_PASO = 10, SAT_SEPARACION = 50;
+
 function PasoSAT({ satRango, setSatRango, universidades }: {
   satRango: [number, number] | null; setSatRango: (r: [number, number] | null) => void; universidades: Universidad[];
 }) {
-  // Cuántas universidades tienen el SAT promedio en cada rango (de todas, como en el presupuesto).
+  // Un deslizador con dos manijas (desde y hasta), sin cuadros ni campos: se arrastra y listo.
+  const [desde, hasta] = satRango ?? [SAT_MIN, SAT_MAX];
   const promedios = useMemo(() => universidades.map(satPromedio).filter((p): p is number => p != null), [universidades]);
-  const cuantas = (desde: number, hasta: number) => promedios.filter(p => p >= desde && p <= hasta).length;
-  const esFijo = satRango != null && RANGOS_SAT.some(r => r.desde === satRango[0] && r.hasta === satRango[1]);
-  // "Otro rango": lo escrito se guarda tal cual mientras se tipea; el filtro solo usa un rango válido.
-  const [desde, setDesde] = useState(satRango && !esFijo ? String(satRango[0]) : '');
-  const [hasta, setHasta] = useState(satRango && !esFijo ? String(satRango[1]) : '');
-  // Se aplica en cuanto los dos números forman un rango válido (400–1600 y el primero no mayor).
-  const aplicar = (d: string, h: string) => {
-    const a = Number(d), b = Number(h);
-    if (d.length >= 3 && h.length >= 3 && a >= 400 && b <= 1600 && a <= b) setSatRango([a, b]);
-  };
-  const escribir = (cual: 'desde' | 'hasta', valor: string) => {
-    const limpio = valor.replace(/\D/g, '').slice(0, 4);
-    if (cual === 'desde') { setDesde(limpio); aplicar(limpio, hasta); } else { setHasta(limpio); aplicar(desde, limpio); }
-  };
-  const a = Number(desde), b = Number(hasta);
-  const aviso = desde.length >= 3 && hasta.length >= 3
-    ? (a < 400 || b > 1600 ? 'El SAT va de 400 a 1600.' : a > b ? 'El primero tiene que ser menor que el segundo.' : null)
-    : null;
+  const enRango = promedios.filter(p => p >= desde && p <= hasta).length;
+  const todo = desde <= SAT_MIN && hasta >= SAT_MAX;
+  const cambiar = (d: number, h: number) => setSatRango(d <= SAT_MIN && h >= SAT_MAX ? null : [d, h]);
+  const pct = (v: number) => `${((v - SAT_MIN) / (SAT_MAX - SAT_MIN)) * 100}%`;
 
   return (
     <section className="flujo-tarjeta" aria-labelledby="paso-titulo">
@@ -601,31 +591,24 @@ function PasoSAT({ satRango, setSatRango, universidades }: {
         <InfoTooltip sobre="el SAT" texto={AYUDA_SAT} />
       </div>
       <p className="flujo-subtitulo">El puntaje SAT promedio de los alumnos de cada universidad. Las que no publican puntajes se quedan, al final.</p>
-      <div className="flujo-presupuestos">
-        {RANGOS_SAT.map(r => (
-          <button key={r.desde} type="button" className="flujo-caja"
-            aria-pressed={satRango != null && satRango[0] === r.desde && satRango[1] === r.hasta}
-            onClick={() => { setSatRango([r.desde, r.hasta]); setDesde(''); setHasta(''); }}>
-            <span className="flujo-caja-titulo">{r.texto}</span>
-            <span className="flujo-caja-detalle">{cuantas(r.desde, r.hasta).toLocaleString('en-US')} universidades</span>
-          </button>
-        ))}
-        <button type="button" className="flujo-caja" aria-pressed={satRango == null}
-          onClick={() => { setSatRango(null); setDesde(''); setHasta(''); }}>
-          <span className="flujo-caja-titulo">Cualquiera</span>
-          <span className="flujo-caja-detalle">Te mostramos todas</span>
-        </button>
-      </div>
-      {/* Para quien quiere un rango a su medida (por ejemplo, alrededor de su propio puntaje). */}
-      <div className="flujo-rango-sat">
-        <span className="flujo-etiqueta-sugerencias">O escribe otro rango</span>
-        <div className="flujo-rango-campos">
-          <label>Desde<input type="text" inputMode="numeric" placeholder="1100" value={desde}
-            onChange={e => escribir('desde', e.target.value)} aria-invalid={aviso != null} /></label>
-          <label>Hasta<input type="text" inputMode="numeric" placeholder="1300" value={hasta}
-            onChange={e => escribir('hasta', e.target.value)} aria-invalid={aviso != null} /></label>
+
+      <div className="sat-rango">
+        <p className="sat-rango-valor" aria-live="polite">
+          {todo ? <strong>Cualquier SAT</strong> : <><strong className="numero">{desde}</strong> a <strong className="numero">{hasta}</strong></>}
+          <span className="sat-rango-cuenta">
+            {(todo ? promedios.length : enRango).toLocaleString('en-US')} universidades publican un SAT promedio {todo ? '' : 'en este rango'}
+          </span>
+        </p>
+        <div className="sat-deslizante">
+          <span className="sat-riel" aria-hidden="true" />
+          <span className="sat-tramo" aria-hidden="true" style={{ left: pct(desde), width: `calc(${pct(hasta)} - ${pct(desde)})` }} />
+          {/* Dos deslizadores encimados: cada uno mueve una manija y no puede pasar al otro. */}
+          <input type="range" min={SAT_MIN} max={SAT_MAX} step={SAT_PASO} value={desde} aria-label="SAT promedio desde"
+            onChange={e => cambiar(Math.min(Number(e.target.value), hasta - SAT_SEPARACION), hasta)} />
+          <input type="range" min={SAT_MIN} max={SAT_MAX} step={SAT_PASO} value={hasta} aria-label="SAT promedio hasta"
+            onChange={e => cambiar(desde, Math.max(Number(e.target.value), desde + SAT_SEPARACION))} />
         </div>
-        {aviso && <p className="flujo-aviso" role="status">{aviso}</p>}
+        <div className="sat-rango-extremos" aria-hidden="true"><span>{SAT_MIN}</span><span>{SAT_MAX}</span></div>
       </div>
       <p className="flujo-nota">SAT promedio de College Scorecard; si una universidad no lo publica, el punto medio de su rango de puntajes (25–75%).</p>
     </section>

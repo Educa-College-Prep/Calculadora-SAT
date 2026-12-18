@@ -3124,11 +3124,36 @@ html { scroll-padding-top: calc(var(--alto-barra, 0px) + var(--alto-niveles, 0px
 .flujo-campo { display: flex; flex-direction: column; gap: 6px; max-width: 520px; font-size: 14px; font-weight: 500; }
 .flujo-campo input { min-height: 48px; font-weight: 400; }
 
-/* Paso del SAT: "O escribe otro rango", dos casillas cortas lado a lado. */
-.flujo-rango-sat { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
-.flujo-rango-campos { display: flex; flex-wrap: wrap; gap: 10px 16px; }
-.flujo-rango-campos label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--tinta-fuerte); }
-.flujo-rango-campos input { width: 112px; min-height: 44px; font-size: 16px; }
+/* Paso del SAT: deslizador con dos manijas (desde y hasta). Son dos <input type="range">
+   encimados y transparentes: solo sus manijas reciben el dedo o el mouse; la barra de colores
+   (riel y tramo elegido) va debajo. */
+.sat-rango { display: flex; flex-direction: column; gap: 6px; max-width: 640px; margin-top: 8px; }
+.sat-rango-valor { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 18px; color: var(--tinta-fuerte); }
+.sat-rango-valor strong { font-size: 26px; font-weight: 700; }
+.sat-rango-cuenta { font-size: 14px; color: var(--grafito-suave); }
+.sat-deslizante { position: relative; height: 44px; }
+.sat-riel, .sat-tramo { position: absolute; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; }
+.sat-riel { left: 0; right: 0; background: var(--linea); }
+.sat-tramo { background: var(--tinta); }
+.sat-deslizante input[type="range"] {
+  position: absolute; inset: 0; width: 100%; height: 44px; margin: 0; padding: 0;
+  background: none; border: 0; pointer-events: none; -webkit-appearance: none; appearance: none;
+}
+.sat-deslizante input[type="range"]::-webkit-slider-runnable-track { height: 44px; background: none; }
+.sat-deslizante input[type="range"]::-moz-range-track { height: 44px; background: none; }
+.sat-deslizante input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; pointer-events: auto; cursor: grab;
+  width: 26px; height: 26px; margin-top: 9px; border-radius: 50%;
+  background: var(--hoja); border: 3px solid var(--tinta-fuerte); box-shadow: 0 2px 6px rgba(28, 44, 110, 0.25);
+}
+.sat-deslizante input[type="range"]::-moz-range-thumb {
+  pointer-events: auto; cursor: grab; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--hoja); border: 3px solid var(--tinta-fuerte); box-shadow: 0 2px 6px rgba(28, 44, 110, 0.25);
+}
+.sat-deslizante input[type="range"]:focus, .sat-deslizante input[type="range"]:focus-visible { outline: none; border: 0; box-shadow: none; }
+.sat-deslizante input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--tinta); outline-offset: 2px; }
+.sat-deslizante input[type="range"]:focus-visible::-moz-range-thumb { outline: 3px solid var(--tinta); outline-offset: 2px; }
+.sat-rango-extremos { display: flex; justify-content: space-between; font-size: 13px; color: var(--grafito-suave); }
 .flujo-presupuestos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .flujo-caja {
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px;
