@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import type { Universidad } from '../types';
-import { formatDinero, formatPorcentaje, formatNivel, formatPoliticaSAT } from '../utils/formatters';
+import { formatDinero, formatPorcentaje, formatPoliticaSAT } from '../utils/formatters';
 import { glosarioCampos } from '../utils/glosarioCampos';
 import { calcularCostoVida } from '../utils/costos';
 import { usePerfil, costosSegunPerfil, textoPerfil } from '../utils/perfil';
@@ -261,7 +261,6 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
         <div className="in hero-contenido">
           <div className="marcas">
             {uni.CONTROL && <span className={claseControl(uni.CONTROL)}>{uni.CONTROL}</span>}
-            {uni.ICLEVEL && <span className="marca marca-grado">{formatNivel(uni.ICLEVEL)}</span>}
             {uni.ADMCON7 === 'Requerido' && <span className="marca marca-sat">SAT obligatorio</span>}
           </div>
           {ranking && (

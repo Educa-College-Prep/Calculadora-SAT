@@ -31,9 +31,8 @@ const dominio = (url: string) => url.replace(/^https?:\/\//i, '').replace(/^www\
  */
 function resumen(uni: Universidad): string {
   const tipo = uni.CONTROL === 'Pública' ? 'pública' : uni.CONTROL ? 'privada sin fines de lucro' : null;
-  const duracion = uni.ICLEVEL === '4-Year' ? 'de 4 años' : uni.ICLEVEL === '2-Year' ? 'de 2 años' : null;
   const frases = [
-    `${uni.INSTNM} es una universidad${tipo ? ` ${tipo}` : ''}${duracion ? ` ${duracion}` : ''}`
+    `${uni.INSTNM} es una universidad${tipo ? ` ${tipo}` : ''}`
       + `${uni.LOCALE ? `, en ${conArticulo(uni.LOCALE)}` : ''}`
       + `${uni.UGDS ? `, con ${uni.UGDS.toLocaleString('en-US')} alumnos de pregrado` : ''}.`,
     uni.HIGHDEG && uni.HIGHDEG !== 'Sin título'

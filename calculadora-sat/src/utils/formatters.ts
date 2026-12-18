@@ -5,16 +5,6 @@ export const formatPorcentaje = (valor: number | null | undefined): string | nul
   valor != null ? `${(valor * 100).toFixed(1)}%` : null;
 
 /**
- * ICLEVEL viene como "4-Year" / "2-Year": si ofrece carreras de 4 años (bachiller) o solo de
- * 2 (associate, como un técnico). Se dice en años, que se entiende sin conocer los títulos de EE. UU.
- */
-export const formatNivel = (nivel: string | null | undefined): string | null => {
-  if (nivel === '4-Year') return 'Carreras de 4 años';
-  if (nivel === '2-Year') return 'Carreras de 2 años';
-  return nivel ?? null;
-};
-
-/**
  * Política del SAT (ADMCON7) con las mismas palabras del filtro "¿Piden el SAT?", para que la
  * lista, la ficha y Mi lista digan lo mismo. null si no se sabe.
  */

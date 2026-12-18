@@ -31,7 +31,6 @@ export const ResumenEstado = memo(function ResumenEstado({ universidades, estado
     const total = universidades.length;
     const publicas = universidades.filter(u => u.CONTROL === 'Pública').length;
     const privadas = universidades.filter(u => u.CONTROL === 'Privada sin fines de lucro').length;
-    const cuatroAnios = universidades.filter(u => u.ICLEVEL === '4-Year').length;
 
     const matriculas = universidades.map(u => u.TUITIONFEE_OUT).filter((v): v is number => v != null);
     const sats = universidades.map(u => u.SAT_AVG).filter((v): v is number => v != null);
@@ -43,7 +42,7 @@ export const ResumenEstado = memo(function ResumenEstado({ universidades, estado
     const topCiudades = [...porCiudad.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
 
     return {
-      total, publicas, privadas, cuatroAnios,
+      total, publicas, privadas,
       matriculaMediana: mediana(matriculas), conMatricula: matriculas.length,
       satMediano: mediana(sats), conSat: sats.length,
       topCiudades,
@@ -66,7 +65,6 @@ export const ResumenEstado = memo(function ResumenEstado({ universidades, estado
           <Cifra
             valor={resumen.total.toLocaleString()}
             etiqueta="Universidades"
-            nota={`${resumen.cuatroAnios} de 4 años, ${resumen.total - resumen.cuatroAnios} de 2 años`}
           />
           <Cifra
             valor={resumen.total ? `${Math.round((resumen.publicas / resumen.total) * 100)}%` : '—'}

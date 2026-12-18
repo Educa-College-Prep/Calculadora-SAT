@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import type { Universidad } from '../types';
-import { formatNivel, formatDinero, formatPorcentaje, chipPoliticaSAT } from '../utils/formatters';
+import { formatDinero, formatPorcentaje, chipPoliticaSAT } from '../utils/formatters';
 import { BotonGuardar } from './BotonGuardar';
 import { claveUniversidad } from '../utils/useMiLista';
 import { posicionUSNews, textoPuesto, ayudaPuesto, nivelRanking, EDICION_USNEWS } from '../data/rankingUSNews';
@@ -112,7 +112,6 @@ const FilaUniversidad = memo(function FilaUniversidad({
               </span>
             )}
             {uni.CONTROL && <span className={claseControl(uni.CONTROL)}>{uni.CONTROL}</span>}
-            {uni.ICLEVEL && <span className="marca">{formatNivel(uni.ICLEVEL)}</span>}
             {chipPoliticaSAT(uni.ADMCON7) && (
               <span className={`marca${uni.ADMCON7 === 'Requerido' ? ' marca-sat' : ''}`}>{chipPoliticaSAT(uni.ADMCON7)}</span>
             )}

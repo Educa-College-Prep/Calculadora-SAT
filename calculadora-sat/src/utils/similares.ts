@@ -51,7 +51,7 @@ export function universidadesSimilares(uni: Universidad, todas: Universidad[], c
 
   const candidatos: { uni: Universidad; distancia: number; parecidaEn: string[] }[] = [];
   for (const otra of todas) {
-    if (otra === uni || otra.ICLEVEL !== uni.ICLEVEL || familia(otra) === familia(uni)) continue;
+    if (otra === uni || familia(otra) === familia(uni)) continue;
 
     let suma = 0;
     let compartidos = 0;
