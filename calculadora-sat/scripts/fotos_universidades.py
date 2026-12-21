@@ -29,7 +29,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-AGENTE = 'CalculadoraSAT/1.0 (https://educacollegeprep.com/pe/educa-college-finder/)'
+AGENTE = 'CalculadoraSAT/1.0 (https://educacollegeprep.com/educa-college-finder/)'
 
 SALIDA = 'public/fotos_universidades.json'
 

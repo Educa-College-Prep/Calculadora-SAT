@@ -5,13 +5,13 @@ import { join } from 'node:path'
 import { slugsUniversidades } from './src/utils/slug'
 
 /**
- * Dirección oficial: educacollegeprep.com/pe/educa-college-finder/. Los archivos siguen publicándose
+ * Dirección oficial: educacollegeprep.com/educa-college-finder/. Los archivos siguen publicándose
  * en GitHub Pages (educa-college-prep.github.io/Calculadora-SAT/), y un Worker de Cloudflare los
  * muestra en esa carpeta del dominio de Educa (ver cloudflare/worker.js). Por eso la base es la del
  * dominio de Educa: es la dirección que ve el navegador. Entrando directo por github.io la web ya no
  * carga bien; la única dirección válida es la de Educa.
  */
-const BASE = '/pe/educa-college-finder/'
+const BASE = '/educa-college-finder/'
 const SITIO = 'https://educacollegeprep.com'
 const TITULO = 'US College Finder · Educa College Prep'
 

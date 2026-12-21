@@ -4,7 +4,7 @@ Guía para trabajar en este repositorio.
 
 ## Qué es
 
-**College Finder / Calculadora SAT** de Educa College Prep: una web estática (React + TypeScript + Vite) para que estudiantes hispanohablantes busquen universidades de EE.UU., filtren por puntaje SAT, costo, estado, etc., y vean sus posibilidades de entrar. Dirección oficial: https://educacollegeprep.com/pe/educa-college-finder/. Los archivos se publican en GitHub Pages (`educa-college-prep.github.io/Calculadora-SAT/`) y un Worker de Cloudflare (`cloudflare/worker.js`) los muestra en esa carpeta del dominio de Educa, que en lo demás es WordPress.
+**College Finder / Calculadora SAT** de Educa College Prep: una web estática (React + TypeScript + Vite) para que estudiantes hispanohablantes busquen universidades de EE.UU., filtren por puntaje SAT, costo, estado, etc., y vean sus posibilidades de entrar. Dirección oficial: https://educacollegeprep.com/educa-college-finder/. Los archivos se publican en GitHub Pages (`educa-college-prep.github.io/Calculadora-SAT/`) y un Worker de Cloudflare (`cloudflare/worker.js`) los muestra en esa carpeta del dominio de Educa, que en lo demás es WordPress (con su propio Worker de redirección en `educacollegeprep.com/*`; el nuestro gana en su carpeta por ser la ruta más específica).
 
 No hay backend: todos los datos son JSON en `calculadora-sat/public/` que la web baja con `fetch`.
 
@@ -17,7 +17,7 @@ Todo (interfaz, código, comentarios, commits) está en **español**. Mantenerlo
   deploy.yml            push a main → build y publica en Pages; en PR solo compila
   actualizar-datos.yml  "el robot": cada lunes corre actualizar_datos.py y abre PR si hay datos nuevos
   actualizar-videos.yml robot de videos: cada día corre actualizar_videos.py y abre PR si hay videos nuevos
-cloudflare/worker.js    Worker que muestra la web en educacollegeprep.com/pe/educa-college-finder/
+cloudflare/worker.js    Worker que muestra la web en educacollegeprep.com/educa-college-finder/
 calculadora-sat/        ← la app (todos los comandos se corren desde aquí)
   src/
     main.tsx            monta <BarraEduca /> (barra de la marca) + <App />
@@ -62,7 +62,7 @@ Publicar = mergear a `main` (lo hace `deploy.yml`); el Worker de Cloudflare no s
 
 ## Arquitectura de la app
 
-- **Datos**: `App.tsx` baja `universidades.json` una vez, normaliza algunos campos (`aNumero` para salarios que pueden venir como `"PS"`), agrega `_id` (índice) y `USNEWS_ORDEN`. Otros JSON se cargan perezosamente con una promesa cacheada a nivel de módulo (`utils/fotos.ts`, `utils/fuentesDatos.ts`, mapa en `MapaInteractivo.tsx`). Las rutas siempre con `import.meta.env.BASE_URL` (la base es `/pe/educa-college-finder/`, ver `vite.config.ts`).
+- **Datos**: `App.tsx` baja `universidades.json` una vez, normaliza algunos campos (`aNumero` para salarios que pueden venir como `"PS"`), agrega `_id` (índice) y `USNEWS_ORDEN`. Otros JSON se cargan perezosamente con una promesa cacheada a nivel de módulo (`utils/fotos.ts`, `utils/fuentesDatos.ts`, mapa en `MapaInteractivo.tsx`). Las rutas siempre con `import.meta.env.BASE_URL` (la base es `/educa-college-finder/`, ver `vite.config.ts`).
 - **Campos**: se usan los nombres originales de College Scorecard / IPEDS (`INSTNM`, `STABBR`, `SATMT25`, `ADMCON7`, `TUITIONFEE_OUT`, `NPT4_PRIV`…). `ADMCON7`, `CONTROL`, etc. ya vienen traducidos al español en el JSON. Faltante = `null`.
 - **Filtrado** (`App.tsx`): los filtros se pasan por `useDeferredValue` para no trabar la UI con ~4300 registros. Cada filtro activo distingue tres casos: cumple, no cumple (se descarta) y *no se sabe* (se queda, marcada en `faltantesPorId` y ordenada al final). Respetar esta regla al agregar filtros.
 - **Niveles SAT** (`utils/nivelSAT.ts`): Probabilidad alta / media / baja comparando el puntaje total con el rango 25–75 de los admitidos. Es la única fuente de verdad: lista, filtros y ficha la usan. No decir "Segura": ninguna admisión está garantizada solo por el puntaje (decisión de Educa).
