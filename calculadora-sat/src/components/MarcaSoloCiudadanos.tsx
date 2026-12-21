@@ -6,7 +6,7 @@
 export function MarcaSoloCiudadanos() {
   return (
     <span className="marca marca-aviso" title="Las academias militares solo admiten ciudadanos de EE. UU.: la green card no alcanza.">
-      Solo admiten ciudadanos
+      Solo admiten ciudadanos de EE. UU.
     </span>
   );
 }
