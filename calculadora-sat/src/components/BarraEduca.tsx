@@ -83,7 +83,7 @@ export function BarraEduca() {
           <img src={logoEduca} alt="" width="210" height="40" />
         </a>
         <a className="barra-educa-producto" href={inicio} onClick={irAlInicio} tabIndex={-1} aria-hidden="true">
-          College Finder
+          US College Finder
         </a>
         <div id={ID_BUSCADOR_BARRA} className="barra-educa-buscador" />
         {/* Solo en celular (CSS): la lupa abre el buscador y, abierto, se vuelve una x que lo esconde. */}

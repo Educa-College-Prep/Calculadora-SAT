@@ -1,6 +1,8 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import type { Universidad } from '../types';
 import { formatDinero, formatPorcentaje, chipPoliticaSAT } from '../utils/formatters';
+import { soloCiudadanos } from '../data/soloCiudadanos';
+import { MarcaSoloCiudadanos } from './MarcaSoloCiudadanos';
 import { BotonGuardar } from './BotonGuardar';
 import { claveUniversidad } from '../utils/useMiLista';
 import { posicionUSNews, textoPuesto, ayudaPuesto, nivelRanking, EDICION_USNEWS } from '../data/rankingUSNews';
@@ -112,6 +114,7 @@ const FilaUniversidad = memo(function FilaUniversidad({
               </span>
             )}
             {uni.CONTROL && <span className={claseControl(uni.CONTROL)}>{uni.CONTROL}</span>}
+            {soloCiudadanos(uni) && <MarcaSoloCiudadanos />}
             {chipPoliticaSAT(uni.ADMCON7) && (
               <span className={`marca${uni.ADMCON7 === 'Requerido' ? ' marca-sat' : ''}`}>{chipPoliticaSAT(uni.ADMCON7)}</span>
             )}
@@ -302,7 +305,7 @@ export function ListaUniversidades({
       {ocultasPorCiudadania > 0 && (
         <p className="nota-info lista-aviso">
           {ocultasPorCiudadania === 1 ? 'Ocultamos 1 academia militar' : `Ocultamos ${ocultasPorCiudadania} academias militares`}: solo admiten ciudadanos de EE. UU.
-          {onCambiarPerfil && <>{' '}<button type="button" className="boton-enlace" onClick={onCambiarPerfil}>Tengo ciudadanía</button></>}
+          {onCambiarPerfil && <>{' '}<button type="button" className="boton-enlace" onClick={onCambiarPerfil}>Tengo ciudadanía o green card</button></>}
         </p>
       )}
 

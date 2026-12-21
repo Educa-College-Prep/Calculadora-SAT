@@ -521,7 +521,7 @@ function PasoPresupuesto({ precio, setPrecio, masDeTope, setMasDeTope, universid
   // Quién es: cambia el costo de las públicas de su estado (ya viene en COSTO_ANUAL, desde App) y,
   // sin ciudadanía, quita las academias militares. Se pregunta aquí porque es donde cambia el precio.
   const [perfil, setPerfil] = usePerfil();
-  const ocultar = perfil.estatus !== 'ciudadano';
+  const ocultar = esInternacional(perfil);
   const entran = useMemo(() => PRESUPUESTOS.map(p => universidades.filter(u =>
     u.COSTO_ANUAL != null && u.COSTO_ANUAL <= p && !(ocultar && soloCiudadanos(u))).length), [universidades, ocultar]);
   // La más cara, para el detalle de "Más de $80,000": así se ve que el tope real es más alto.
@@ -533,7 +533,7 @@ function PasoPresupuesto({ precio, setPrecio, masDeTope, setMasDeTope, universid
   return (
     <section className="flujo-tarjeta" aria-labelledby="paso-titulo">
       <h1 id="paso-titulo" className="flujo-titulo" tabIndex={-1}>¿Cuánto podría pagar tu familia al año?</h1>
-      <p className="flujo-subtitulo">Sin presión: lo puedes cambiar cuando quieras, y en cada ficha verás cuánta beca suelen dar.</p>
+      <p className="flujo-subtitulo">Sin presión: lo puedes cambiar cuando quieras.</p>
       {/* Antes de los montos: de esto depende cuánto cuesta cada una para ti. */}
       <div className="flujo-perfil">
         <PreguntasPerfil perfil={perfil} setPerfil={setPerfil} />
