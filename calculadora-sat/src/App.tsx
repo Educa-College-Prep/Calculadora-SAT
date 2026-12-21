@@ -68,8 +68,9 @@ export default function App() {
       return { ...u, COSTO_ANUAL: costosSegunPerfil(u, perfil).total };
     });
   }, [datosUniversidades, perfil]);
-  /** Sin ciudadanía no se muestran las academias militares: solo admiten ciudadanos (la green card no alcanza). */
-  const ocultarSoloCiudadanos = perfil.estatus !== 'ciudadano';
+  // Sin ciudadanía ni green card no pueden postular: se ocultan (con aviso). Con green card se ven,
+  // con la marca "Solo admiten ciudadanos": la green card no alcanza y eso lo dice la marca.
+  const ocultarSoloCiudadanos = esInternacional(perfil);
   const [universidadSeleccionada, setUniversidadSeleccionada] = useState<Universidad | null>(null);
 
   // Los filtros se leen de la URL una sola vez, al abrir: así se pueden compartir, guardar en

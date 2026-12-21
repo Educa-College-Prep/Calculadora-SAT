@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { soloCiudadanos } from '../data/soloCiudadanos';
+import { MarcaSoloCiudadanos } from './MarcaSoloCiudadanos';
 import type { MouseEvent, ReactNode } from 'react';
 import type { Universidad } from '../types';
 import { formatDinero, formatPorcentaje, formatPoliticaSAT } from '../utils/formatters';
@@ -262,6 +264,7 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
           <div className="marcas">
             {uni.CONTROL && <span className={claseControl(uni.CONTROL)}>{uni.CONTROL}</span>}
             {uni.ADMCON7 === 'Requerido' && <span className="marca marca-sat">SAT obligatorio</span>}
+            {soloCiudadanos(uni) && <MarcaSoloCiudadanos />}
           </div>
           {ranking && (
             // Chip con trofeo, del color de su nivel (oro, plata, bronce). El número siempre está:

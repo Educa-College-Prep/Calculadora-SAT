@@ -2544,8 +2544,8 @@ html { scroll-padding-top: calc(var(--alto-barra, 0px) + var(--alto-niveles, 0px
 /* Las preguntas del perfil son celdas más de la grilla: sus envoltorios no cuentan. */
 .mi-lista-control-perfil, .mi-lista-control-perfil .perfil-preguntas { display: contents; }
 .mi-lista-control-perfil .perfil-pregunta { gap: 6px; }
-.mi-lista-control-perfil .perfil-pregunta:first-child { grid-area: estatus; }
-.mi-lista-control-perfil .perfil-pregunta:last-child { grid-area: vive; }
+.mi-lista-control-perfil .perfil-pregunta-estatus { grid-area: estatus; }
+.mi-lista-control-perfil .perfil-pregunta-vive { grid-area: vive; }
 /* El mismo título que "Tu SAT" y "Ordenar por". */
 .mi-lista-control-perfil .perfil-pregunta-titulo { font-size: 13px; font-weight: 600; color: var(--grafito-suave); }
 .mi-lista-control-perfil .perfil-pregunta-titulo .ayuda-tooltip { vertical-align: middle; margin-top: -3px; }

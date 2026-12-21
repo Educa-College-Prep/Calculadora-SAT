@@ -64,20 +64,21 @@ export function usePerfil(): [Perfil, (p: Perfil) => void] {
 /** Sin ciudadanía ni green card: postula como internacional (visa de estudiante, sin ayuda federal). */
 export const esInternacional = (p: Perfil) => p.estatus === 'ninguno';
 
-/** "estudiante internacional", "ciudadano, vives en Texas", "con green card, vives fuera de EE. UU.". */
+/** "estudiante internacional", "con ciudadanía o green card, vives en Texas". */
 export function textoPerfil(p: Perfil): string {
   const vive = p.viveEnEEUU
     ? (p.estado ? `vives en ${NOMBRES_ESTADOS[p.estado] ?? p.estado}` : 'vives en EE. UU.')
     : 'vives fuera de EE. UU.';
-  if (p.estatus === 'ninguno') return p.viveEnEEUU ? `estudiante internacional, ${vive}` : 'estudiante internacional';
-  return `${p.estatus === 'ciudadano' ? 'ciudadano de EE. UU.' : 'con green card'}, ${vive}`;
+  // Sin ciudadanía ni green card ya no se pregunta dónde vive: no cambia nada de lo que se muestra.
+  if (p.estatus === 'ninguno') return 'estudiante internacional';
+  // La pregunta ya no separa ciudadanía de green card (cambian lo mismo, salvo las academias militares).
+  return `con ciudadanía o green card, ${vive}`;
 }
 
-/** Corto, para resúmenes en una línea: "Internacional", "Ciudadano · Texas", "Green card · fuera". */
+/** Corto, para resúmenes en una línea: "Internacional", "Ciudadanía o green card · TX". */
 export function resumenPerfil(p: Perfil): string {
   if (p.estatus === 'ninguno') return 'Internacional';
-  const quien = p.estatus === 'ciudadano' ? 'Ciudadano' : 'Green card';
-  return `${quien} · ${p.viveEnEEUU ? (p.estado ?? 'EE. UU.') : 'fuera de EE. UU.'}`;
+  return `Ciudadanía o green card · ${p.viveEnEEUU ? (p.estado ?? 'EE. UU.') : 'fuera de EE. UU.'}`;
 }
 
 /** De qué tipo es la matrícula que se muestra: para decirlo debajo del monto. */

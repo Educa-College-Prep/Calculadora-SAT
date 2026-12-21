@@ -11,6 +11,7 @@ import type { CostosPerfil, Perfil } from '../utils/perfil';
 import { NOMBRES_ESTADOS } from '../utils/estados';
 import { PreguntasPerfil } from './PreguntasPerfil';
 import { soloCiudadanos } from '../data/soloCiudadanos';
+import { MarcaSoloCiudadanos } from './MarcaSoloCiudadanos';
 import { claveUniversidad } from '../utils/useMiLista';
 import { buscarUniversidades } from '../utils/busqueda';
 import type { IndiceBusqueda } from '../utils/busqueda';
@@ -630,8 +631,8 @@ export function ComparadorUniversidades({
                               </span>
                             )}
                             {u.CONTROL && <span className={claseControl(u.CONTROL)}>{u.CONTROL === 'Pública' ? 'Pública' : 'Privada'}</span>}
-                            {/* Con ciudadanía la marca sobra: puede postular igual. */}
-                            {soloCiudadanos(u) && perfil.estatus !== 'ciudadano' && <span className="marca marca-aviso" title="Las academias militares solo admiten ciudadanos de EE. UU.">Solo ciudadanos</span>}
+                            {/* Siempre: la pregunta ya no separa ciudadanía de green card. */}
+                            {soloCiudadanos(u) && <MarcaSoloCiudadanos />}
                           </span>
                         </th>
                       );
