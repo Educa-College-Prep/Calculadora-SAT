@@ -9,6 +9,7 @@ import { Buscador } from './components/Buscador';
 import { Filtros } from './components/Filtros';
 import { tipoControl } from './utils/tipoControl';
 import { calcularCostoVida } from './utils/costos';
+import { slugsUniversidades } from './utils/slug';
 import { leerFiltrosDeURL, escribirFiltrosEnURL, PRECIO_MAXIMO_SLIDER, ORDEN_SALARIO_CARRERA } from './utils/filtrosURL';
 import type { FiltrosURL } from './utils/filtrosURL';
 import { posicionUSNews } from './data/rankingUSNews';
@@ -655,22 +656,38 @@ export default function App() {
   const scrollDeLista = useRef(0);
   const restaurarScroll = useRef(false);
 
+  // Cada ficha tiene su dirección (/Calculadora-SAT/university-of-california-los-angeles/), para
+  // compartirla o guardarla. Se calcula con la base entera (ver utils/slug) al cargar los datos.
+  const slugs = useRef(new Map<number, string>());
+  const BASE = import.meta.env.BASE_URL;
+  const urlFicha = (uni: Universidad) => {
+    const s = uni.UNITID != null ? slugs.current.get(uni.UNITID) : undefined;
+    return s ? `${BASE}${s}/` : undefined;
+  };
+  // La dirección de la lista (con sus filtros), para volver a ella desde una ficha: la de la
+  // ficha no lleva filtros.
+  const urlLista = useRef(window.location.pathname === BASE ? window.location.pathname + window.location.search : BASE);
+  const enLista = () => window.history.state?.detalleId == null && window.history.state?.vista == null;
+
   const seleccionarUniversidad = useCallback((uni: Universidad) => {
     // Solo se recuerda el scroll de la lista principal, no el de otra ficha o de Mi lista.
-    if (window.history.state?.detalleId == null && window.history.state?.vista == null) {
+    if (enLista()) {
       scrollDeLista.current = window.scrollY;
+      urlLista.current = window.location.pathname + window.location.search;
     }
-    window.history.pushState({ detalleId: uni._id }, '');
+    window.history.pushState({ detalleId: uni._id }, '', urlFicha(uni));
     setUniversidadSeleccionada(uni);
     window.scrollTo(0, 0);
   }, []);
 
   // "Mi lista" también es una entrada del historial: "atrás" vuelve a donde estaba.
   const abrirMiLista = useCallback(() => {
-    if (window.history.state?.vista !== 'mi-lista' && window.history.state?.detalleId == null) {
+    if (enLista()) {
       scrollDeLista.current = window.scrollY;
+      urlLista.current = window.location.pathname + window.location.search;
     }
-    window.history.pushState({ vista: 'mi-lista' }, '');
+    // Desde una ficha, la dirección deja de ser la de esa universidad.
+    window.history.pushState({ vista: 'mi-lista' }, '', urlLista.current);
     setUniversidadSeleccionada(null);
     setViendoMiLista(true);
     window.scrollTo(0, 0);
@@ -729,6 +746,21 @@ export default function App() {
   const [avisoEnlace, setAvisoEnlace] = useState<AvisoLista | null>(null);
   useEffect(() => {
     alCargarDatos.current = (cargadas: Universidad[]) => {
+      slugs.current = slugsUniversidades(cargadas);
+      // Llegó por el link de una ficha: abajo queda la lista (para que "Volver" funcione) y encima
+      // se abre la universidad. Un link que no existe lleva a la lista.
+      const pedido = decodeURIComponent(window.location.pathname.slice(BASE.length)).replace(/\/+$/, '');
+      if (pedido) {
+        const id = [...slugs.current].find(([, s]) => s === pedido)?.[0];
+        const uni = id != null ? cargadas.find(u => u.UNITID === id) : undefined;
+        window.history.replaceState(null, '', BASE + window.location.search);
+        urlLista.current = BASE + window.location.search;
+        if (uni) {
+          window.history.pushState({ detalleId: uni._id }, '', urlFicha(uni));
+          setUniversidadSeleccionada(uni);
+        }
+        return;
+      }
       const parametro = new URLSearchParams(window.location.search).get('lista');
       if (!parametro) return;
       window.history.replaceState(null, '', import.meta.env.BASE_URL);
@@ -796,7 +828,7 @@ export default function App() {
   useEffect(() => {
     const alInicio = () => {
       const estado = window.history.state;
-      if (estado?.detalleId != null || estado?.vista != null) window.history.pushState(null, '');
+      if (estado?.detalleId != null || estado?.vista != null) window.history.pushState(null, '', urlLista.current);
       setUniversidadSeleccionada(null);
       setViendoMiLista(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -804,6 +836,12 @@ export default function App() {
     window.addEventListener(EVENTO_INICIO, alInicio);
     return () => window.removeEventListener(EVENTO_INICIO, alInicio);
   }, []);
+
+  // El título de la pestaña dice qué universidad se está viendo (también sirve al compartir el link).
+  useEffect(() => {
+    const titulo = 'US College Finder · Educa College Prep';
+    document.title = universidadSeleccionada ? `${universidadSeleccionada.INSTNM} · ${titulo}` : titulo;
+  }, [universidadSeleccionada]);
 
   // Al volver a la lista, se recupera la posición donde estaba el usuario.
   useLayoutEffect(() => {
