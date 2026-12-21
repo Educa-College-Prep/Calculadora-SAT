@@ -1,5 +1,7 @@
+// null → null, para que cada vista ponga su "Sin dato". Los costos en $0 ya llegan como null
+// (App.tsx, sinCerosEnCostos): decisión de Educa de no mostrar "$0".
 export const formatDinero = (valor: number | null | undefined): string | null =>
-  valor ? `$${valor.toLocaleString()}` : null;
+  valor != null ? `$${valor.toLocaleString()}` : null;
 
 export const formatPorcentaje = (valor: number | null | undefined): string | null =>
   valor != null ? `${(valor * 100).toFixed(1)}%` : null;
