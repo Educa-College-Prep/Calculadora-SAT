@@ -4,8 +4,15 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { slugsUniversidades } from './src/utils/slug'
 
-const BASE = '/Calculadora-SAT/'
-const SITIO = 'https://educa-college-prep.github.io'
+/**
+ * Dirección oficial: educacollegeprep.com/college-finder/. Los archivos siguen publicándose
+ * en GitHub Pages (educa-college-prep.github.io/Calculadora-SAT/), y un Worker de Cloudflare los
+ * muestra en esa carpeta del dominio de Educa (ver cloudflare/worker.js). Por eso la base es la del
+ * dominio de Educa: es la dirección que ve el navegador. Entrando directo por github.io la web ya no
+ * carga bien; la única dirección válida es la de Educa.
+ */
+const BASE = '/college-finder/'
+const SITIO = 'https://educacollegeprep.com'
 const TITULO = 'US College Finder · Educa College Prep'
 
 /** Para poner un nombre dentro del HTML sin romperlo ("Texas A & M", comillas…). */
@@ -17,6 +24,8 @@ const escapar = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').re
  * como archivo. Es el mismo index.html (la app lee la dirección y abre la ficha), con el título y
  * la descripción de esa universidad para quien comparte el link y para los buscadores.
  * También: 404.html (un link que no existe abre la web, que lleva a la lista) y sitemap.xml.
+ * Cada página lleva su <link rel="canonical"> con la dirección de Educa, para que Google no la cuente
+ * repetida con la de github.io.
  */
 function paginasPorUniversidad(): Plugin {
   let salida = 'dist'
@@ -25,7 +34,11 @@ function paginasPorUniversidad(): Plugin {
     apply: 'build',
     configResolved(config) { salida = config.build.outDir },
     closeBundle() {
+      const conCanonica = (pagina: string, direccion: string) =>
+        pagina.replace('</head>', `  <link rel="canonical" href="${direccion}" />\n  </head>`)
       const html = readFileSync(join(salida, 'index.html'), 'utf8')
+      // La portada también, escrita de vuelta en su lugar.
+      writeFileSync(join(salida, 'index.html'), conCanonica(html, `${SITIO}${BASE}`))
       const universidades = JSON.parse(readFileSync('public/universidades.json', 'utf8'))
       const slugs = slugsUniversidades(universidades)
       const direcciones = [`${SITIO}${BASE}`]
@@ -33,7 +46,7 @@ function paginasPorUniversidad(): Plugin {
         const slug = slugs.get(u.UNITID)
         if (!slug) continue
         const lugar = [u.CITY, u.STABBR].filter(Boolean).join(', ')
-        const pagina = html
+        const pagina = conCanonica(html, `${SITIO}${BASE}${slug}/`)
           .replace(/<title>[^<]*<\/title>/, `<title>${escapar(`${u.INSTNM} · ${TITULO}`)}</title>`)
           .replace(/<meta name="description" content="[^"]*"/, `<meta name="description" content="${escapar(
             `${u.INSTNM}${lugar ? ` (${lugar})` : ''}: costos, admisión, SAT y salarios de sus egresados, con datos oficiales de College Scorecard. Por Educa College Prep.`)}"`)

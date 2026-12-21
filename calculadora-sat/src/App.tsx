@@ -678,7 +678,7 @@ export default function App() {
   const scrollDeLista = useRef(0);
   const restaurarScroll = useRef(false);
 
-  // Cada ficha tiene su dirección (/Calculadora-SAT/university-of-california-los-angeles/), para
+  // Cada ficha tiene su dirección (/college-finder/university-of-california-los-angeles/), para
   // compartirla o guardarla. Se calcula con la base entera (ver utils/slug) al cargar los datos.
   const slugs = useRef(new Map<number, string>());
   const BASE = import.meta.env.BASE_URL;
