@@ -125,7 +125,8 @@ export function CostosFinanciamiento({ uni }: { uni: Universidad }) {
                   al año en promedio, después de becas y ayudas
                   <InfoTooltip sobre="el precio neto" texto={glosarioCampos.NPT4_PUB} />
                 </span>
-                <p className="fuente"><strong>Dato oficial</strong> de College Scorecard (Departamento de Educación de EE.UU.){anioNeto && `, año ${anioNeto}`}.</p>
+                {/* Igual que la fuente del otro cuadro: con otras palabras parecía otra fuente. */}
+                <p className="fuente">{anioNeto && `Año ${anioNeto}. `}Fuente: College Scorecard</p>
               </div>
             ) : p.id === 'out' || p.id === 'intl' ? (
               <>
