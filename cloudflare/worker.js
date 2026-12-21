@@ -1,25 +1,25 @@
 /**
- * Worker de Cloudflare: muestra la calculadora en educacollegeprep.com/educa-college-finder/.
+ * Worker de Cloudflare: muestra la calculadora en educacollegeprep.com/college-finder/.
  *
  * Los archivos de la web se siguen publicando solos en GitHub Pages (cada merge a main, y el robot
  * de datos/videos). Este Worker solo hace de puente: cuando alguien entra a esa carpeta del dominio
  * de Educa, pide el archivo a GitHub y lo entrega con la dirección de Educa. Todo lo que no empieza
- * con /educa-college-finder ni pasa por aquí: sigue como siempre (WordPress y el Worker de
+ * con /college-finder ni pasa por aquí: sigue como siempre (WordPress y el Worker de
  * redirección que ya tiene el dominio, en la ruta educacollegeprep.com/*). Cloudflare usa la ruta
  * más específica, así que en esta carpeta corre este Worker y no el de redirección.
  *
  * Cómo se instala (una sola vez, en la cuenta de Cloudflare de educacollegeprep.com):
  *   1. Workers & Pages → Create → Worker. Pegar este archivo y "Deploy".
  *   2. En el Worker: Settings → Domains & Routes → Add → Route
- *        Ruta: educacollegeprep.com/educa-college-finder*
+ *        Ruta: educacollegeprep.com/college-finder*
  *        Zona: educacollegeprep.com
- *   3. Revisar que WordPress no tenga una página con la dirección /educa-college-finder/.
+ *   3. Revisar que WordPress no tenga una página con la dirección /college-finder/.
  * Para apagarlo: borrar la ruta del paso 2 (WordPress vuelve a recibir esa dirección).
  * No hace falta tocarlo al publicar cambios de la web: solo si cambia la carpeta o el repositorio.
  */
 
 /** Carpeta del dominio de Educa donde vive la calculadora (igual que BASE en vite.config.ts, sin la barra final). */
-const CARPETA = '/educa-college-finder';
+const CARPETA = '/college-finder';
 /** Dónde publica GitHub Pages (el nombre del repositorio). */
 const ORIGEN = 'https://educa-college-prep.github.io/Calculadora-SAT';
 
@@ -33,7 +33,7 @@ export default {
     if (!url.pathname.startsWith(CARPETA)) return fetch(request);
     let resto = url.pathname.slice(CARPETA.length); // p. ej. "/harvard-university/"
 
-    // "/educa-college-findercualquiercosa" no es de la calculadora: que lo responda WordPress.
+    // "/college-findercualquiercosa" no es de la calculadora: que lo responda WordPress.
     if (resto !== '' && !resto.startsWith('/')) return fetch(request);
 
     // Sin barra final (…/harvard-university) → la versión con barra. GitHub también lo hace, pero

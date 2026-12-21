@@ -1,5 +1,5 @@
 /**
- * Dirección de cada universidad: /educa-college-finder/university-of-california-los-angeles/.
+ * Dirección de cada universidad: /college-finder/university-of-california-los-angeles/.
  * La usan la app (al abrir una ficha) y vite.config.ts (que al publicar genera una carpeta por
  * universidad, para que el link funcione abierto directo y cada página tenga su título).
  * Por eso no importa nada de React ni del navegador.
