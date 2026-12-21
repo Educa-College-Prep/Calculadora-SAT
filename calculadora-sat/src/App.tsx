@@ -660,10 +660,10 @@ export default function App() {
   // compartirla o guardarla. Se calcula con la base entera (ver utils/slug) al cargar los datos.
   const slugs = useRef(new Map<number, string>());
   const BASE = import.meta.env.BASE_URL;
-  const urlFicha = (uni: Universidad) => {
+  const urlFicha = useCallback((uni: Universidad) => {
     const s = uni.UNITID != null ? slugs.current.get(uni.UNITID) : undefined;
     return s ? `${BASE}${s}/` : undefined;
-  };
+  }, [BASE]);
   // La dirección de la lista (con sus filtros), para volver a ella desde una ficha: la de la
   // ficha no lleva filtros.
   const urlLista = useRef(window.location.pathname === BASE ? window.location.pathname + window.location.search : BASE);
@@ -678,7 +678,7 @@ export default function App() {
     window.history.pushState({ detalleId: uni._id }, '', urlFicha(uni));
     setUniversidadSeleccionada(uni);
     window.scrollTo(0, 0);
-  }, []);
+  }, [urlFicha]);
 
   // "Mi lista" también es una entrada del historial: "atrás" vuelve a donde estaba.
   const abrirMiLista = useCallback(() => {
