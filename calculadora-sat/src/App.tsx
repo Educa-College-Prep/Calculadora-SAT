@@ -51,6 +51,26 @@ function aNumero(valor: unknown): number | null {
 }
 
 
+/**
+ * Montos de costo que pueden venir en $0 en Scorecard (academias militares, Curtis, algunas
+ * universidades en "Libros y materiales"). Decisión de Educa: no mostrar "$0" sino "Sin dato",
+ * así que al cargar se pasan a null y toda la web (ficha, lista, Mi lista, filtros) los trata
+ * igual que un dato faltante.
+ */
+const COSTOS_SIN_CERO = [
+  'TUITIONFEE_IN', 'TUITIONFEE_OUT', 'ROOMBOARD_ON', 'OTHEREXPENSE_ON', 'BOOKSUPPLY',
+  'COSTT4_A', 'NPT4_PUB', 'NPT4_PRIV',
+  'NPT41_PUB', 'NPT42_PUB', 'NPT43_PUB', 'NPT44_PUB', 'NPT45_PUB',
+  'NPT41_PRIV', 'NPT42_PRIV', 'NPT43_PRIV', 'NPT44_PRIV', 'NPT45_PRIV',
+] as const;
+
+function sinCerosEnCostos(uni: Universidad): Universidad {
+  const copia: Record<string, unknown> = { ...uni };
+  for (const campo of COSTOS_SIN_CERO) if (copia[campo] === 0) copia[campo] = null;
+  return copia as unknown as Universidad;
+}
+
+
 export default function App() {
   const [datosUniversidades, setUniversidades] = useState<Universidad[]>([]);
   // Quién es el estudiante (ciudadanía o green card, y dónde vive): lo pregunta el paso del
@@ -201,7 +221,8 @@ export default function App() {
       .then(r => r.json())
       .then((data: Universidad[]) => {
         // Se asigna un id estable una sola vez, al cargar.
-        const cargadas: Universidad[] = data.map((uni, indice) => {
+        const cargadas: Universidad[] = data.map((original, indice) => {
+          const uni = sinCerosEnCostos(original);
           const ranking = posicionUSNews(uni);
           // El mismo "Costo anual total" de la ficha: lo que de verdad paga una familia al año.
           const matricula = uni.TUITIONFEE_OUT ?? uni.TUITIONFEE_IN ?? null;

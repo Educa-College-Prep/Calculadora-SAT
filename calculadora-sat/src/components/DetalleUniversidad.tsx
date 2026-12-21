@@ -327,9 +327,9 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
           <Esencial etiqueta="Puntaje SAT promedio" corta="SAT promedio" valor={uni.SAT_AVG != null ? String(uni.SAT_AVG) : null}
             nivel={etiquetaSAT(uni.SAT_AVG, uni.ADMCON7)} />
           <Esencial etiqueta="Matrícula anual" valor={formatDinero(matricula)} ayuda={ayudaMatricula} />
-          <Esencial etiqueta="Costo de vida al año" valor={costoVida ? `${aprox}${formatDinero(costoVida.valor)}` : null}
+          <Esencial etiqueta="Costo de vida al año" valor={costoVida?.valor ? `${aprox}${formatDinero(costoVida.valor)}` : null}
             ayuda={costoVida?.estimado ? glosarioCampos.COSTO_VIDA_ESTIMADO : glosarioCampos.COSTO_VIDA} />
-          <Esencial etiqueta="Costo anual total" valor={costoTotal != null ? `${aprox}${formatDinero(costoTotal)}` : null}
+          <Esencial etiqueta="Costo anual total" valor={costoTotal ? `${aprox}${formatDinero(costoTotal)}` : null}
             ayuda={ayudaTotal} />
         </dl>
         <SobreUniversidad uni={uni} />
