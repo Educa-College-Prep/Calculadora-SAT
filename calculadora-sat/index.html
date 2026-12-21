@@ -2,6 +2,16 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // La dirección oficial es educacollegeprep.com/college-finder/ (un Worker de Cloudflare la
+      // muestra desde GitHub Pages). Entrando directo por github.io la web no carga (sus archivos
+      // están en /college-finder/), así que los links viejos se mandan a la misma página en Educa:
+      // …github.io/Calculadora-SAT/harvard-university/ → educacollegeprep.com/college-finder/harvard-university/
+      if (location.hostname.endsWith('github.io')) {
+        location.replace('https://educacollegeprep.com/college-finder/' +
+          location.pathname.replace(/^\/Calculadora-SAT\/?/, '') + location.search + location.hash);
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f2f5f9" />
