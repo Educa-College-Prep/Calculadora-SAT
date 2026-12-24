@@ -22,6 +22,7 @@ import { CONTACTO, ID_BUSCADOR_BARRA } from './BarraEduca';
 import { createPortal } from 'react-dom';
 import { useMedia } from '../utils/useMedia';
 import { nombreCorto } from '../utils/nombreCorto';
+import { etiquetaControl } from '../utils/tipoControl';
 
 /** Un aviso arriba de la pantalla ("Quitaste Yale"). Con `antes`, ofrece deshacer. */
 export interface AvisoLista {
@@ -630,7 +631,7 @@ export function ComparadorUniversidades({
                                 {textoPuesto(ranking)}
                               </span>
                             )}
-                            {u.CONTROL && <span className={claseControl(u.CONTROL)}>{u.CONTROL === 'Pública' ? 'Pública' : 'Privada'}</span>}
+                            {u.CONTROL && <span className={claseControl(u.CONTROL)}>{etiquetaControl(u.CONTROL)}</span>}
                             {/* Siempre: la pregunta ya no separa ciudadanía de green card. */}
                             {soloCiudadanos(u) && <MarcaSoloCiudadanos />}
                           </span>

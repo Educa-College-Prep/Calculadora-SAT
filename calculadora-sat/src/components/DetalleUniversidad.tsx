@@ -31,6 +31,7 @@ import { FECHAS_POSTULACION } from '../data/fechasPostulacion';
 import { SalarioPorCarrera } from './SalarioPorCarrera';
 import { useSalariosCarreras } from '../utils/salariosCarreras';
 import { useALaVista } from '../utils/useDesplazamiento';
+import { etiquetaControl } from '../utils/tipoControl';
 
 interface Props {
   uni: Universidad;
@@ -263,7 +264,7 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
         <FotoUniversidad uni={uni} />
         <div className="in hero-contenido">
           <div className="marcas">
-            {uni.CONTROL && <span className={claseControl(uni.CONTROL)}>{uni.CONTROL}</span>}
+            {uni.CONTROL && <span className={claseControl(uni.CONTROL)}>{etiquetaControl(uni.CONTROL)}</span>}
             {uni.ADMCON7 === 'Requerido' && <span className="marca marca-sat">SAT obligatorio</span>}
             {soloCiudadanos(uni) && <MarcaSoloCiudadanos />}
           </div>

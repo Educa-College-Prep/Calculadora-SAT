@@ -11,3 +11,13 @@ export function tipoControl(control: string | null | undefined): TipoControl | n
   if (control === 'Privada sin fines de lucro') return 'privada';
   return null;
 }
+
+/**
+ * Etiqueta que se muestra: "Pública" o "Privada". En la web todas las privadas son sin fines de
+ * lucro, así que el "sin fines de lucro" del dato no distingue nada y alargaba la etiqueta
+ * (decisión de Educa). Se aclara una sola vez, en el filtro "Tipo de universidad".
+ */
+export function etiquetaControl(control: string | null | undefined): string | null {
+  const tipo = tipoControl(control);
+  return tipo === 'publica' ? 'Pública' : tipo === 'privada' ? 'Privada' : control ?? null;
+}

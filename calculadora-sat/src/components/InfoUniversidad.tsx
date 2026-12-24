@@ -26,11 +26,11 @@ const dominio = (url: string) => url.replace(/^https?:\/\//i, '').replace(/^www\
 
 /**
  * Resumen escrito a partir de los datos, no copiado de otro sitio: "New York University es una
- * universidad privada sin fines de lucro de 4 años, en una ciudad grande…". Solo dice lo que
+ * universidad privada de 4 años, en una ciudad grande…". Solo dice lo que
  * se sabe: cada frase aparece si está su dato.
  */
 function resumen(uni: Universidad): string {
-  const tipo = uni.CONTROL === 'Pública' ? 'pública' : uni.CONTROL ? 'privada sin fines de lucro' : null;
+  const tipo = uni.CONTROL === 'Pública' ? 'pública' : uni.CONTROL ? 'privada' : null;
   const frases = [
     `${uni.INSTNM} es una universidad${tipo ? ` ${tipo}` : ''}`
       + `${uni.LOCALE ? `, en ${conArticulo(uni.LOCALE)}` : ''}`
