@@ -10,8 +10,8 @@ import { Filtros } from './components/Filtros';
 import { tipoControl } from './utils/tipoControl';
 import { calcularCostoVida } from './utils/costos';
 import { slugsUniversidades } from './utils/slug';
-import { leerFiltrosDeURL, escribirFiltrosEnURL, PRECIO_MAXIMO_SLIDER, ORDEN_SALARIO_CARRERA } from './utils/filtrosURL';
-import type { FiltrosURL } from './utils/filtrosURL';
+import { leerFiltrosDeURL, escribirFiltrosEnURL, PRECIO_MAXIMO_SLIDER, ORDEN_SALARIO_CARRERA, POLITICAS_SAT, politicaFiltra } from './utils/filtrosURL';
+import type { FiltrosURL, PoliticaSAT } from './utils/filtrosURL';
 import { posicionUSNews } from './data/rankingUSNews';
 import { useMiLista, claveUniversidad, publicarCantidadMiLista } from './utils/useMiLista';
 import type { TipoControl } from './utils/tipoControl';
@@ -33,13 +33,11 @@ import { createPortal } from 'react-dom';
 import { PRESUPUESTOS } from './data/pasos';
 
 /** Opción del filtro "¿Piden el SAT?" → valor de ADMCON7 (política de puntajes de IPEDS). */
-const POLITICA_SAT: Record<string, string> = {
+const POLITICA_SAT: Record<PoliticaSAT, string> = {
   requerido: 'Requerido',
   opcional: 'Considerado pero no requerido',
   'no-considera': 'Ni requerido ni recomendado',
 };
-/** "No lo exigen" (la pregunta del paso 4): las que lo hacen opcional más las que no lo miran. */
-const NO_EXIGEN_SAT = [POLITICA_SAT.opcional, POLITICA_SAT['no-considera']];
 
 
 /** Convierte "123" → 123; "PS" (Privacy Suppressed), vacío o texto raro → null. */
@@ -128,7 +126,8 @@ export default function App() {
   /** Total escrito directamente, para quien no recuerda sus dos secciones (0 = vacío). */
   const [puntajeSoloTotal, setPuntajeSoloTotal] = useState<number>(inicial.puntajeSoloTotal);
 
-  const [exigirSAT, setExigirSAT] = useState<string>(inicial.exigirSAT);
+  /** "¿Piden el SAT?": políticas marcadas (las tres = todas). */
+  const [politicasSAT, setPoliticasSAT] = useState<PoliticaSAT[]>(inicial.politicasSAT);
   /** "Tus posibilidades de entrar": niveles marcados (vacío = todos); solo con puntaje SAT. */
   const [nivelesSAT, setNivelesSAT] = useState<Nivel[]>(inicial.niveles);
   /** "Verlas": puntaje con el que se pidió ver las que piden bastante más (0 = no). Al cambiar el puntaje deja de valer solo. */
@@ -162,7 +161,7 @@ export default function App() {
     setPuntajeMath(f.puntajeMath);
     setPuntajeLectura(f.puntajeLectura);
     setPuntajeSoloTotal(f.puntajeSoloTotal);
-    setExigirSAT(f.exigirSAT);
+    setPoliticasSAT(f.politicasSAT);
     setSatRango(f.satRango);
     setSatSinRequisito(f.satSinRequisito);
     setNivelesSAT(f.niveles);
@@ -186,7 +185,7 @@ export default function App() {
       puntajeMath,
       puntajeLectura,
       puntajeSoloTotal,
-      exigirSAT,
+      politicasSAT,
       satRango,
       satSinRequisito,
       niveles: nivelesSAT,
@@ -197,7 +196,7 @@ export default function App() {
     }), 300);
     return () => clearTimeout(espera);
   }, [busquedaNombre, estadoSeleccionado, estadosVarios, estadosExcluidos, ciudadSeleccionada, carreras, puntajeMath, puntajeLectura,
-      puntajeSoloTotal, exigirSAT, satRango, satSinRequisito, nivelesSAT, tiposUniversidad, precioMaximo, ordenarPor, ordenDireccion, reescribirURL]);
+      puntajeSoloTotal, politicasSAT, satRango, satSinRequisito, nivelesSAT, tiposUniversidad, precioMaximo, ordenarPor, ordenDireccion, reescribirURL]);
 
   // El texto que se usa para filtrar va "un paso atrás" del que se ve en el input.
   // Así el tecleo nunca se congela aunque el filtrado de 4300 registros tarde.
@@ -299,7 +298,7 @@ export default function App() {
     carreras,
     tipos: tiposUniversidad,
     precio: precioMaximo,
-    politica: exigirSAT,
+    politica: politicasSAT,
     satRango,
     satSinRequisito,
     // La portada ya no filtra ni clasifica por el puntaje del estudiante (probabilidad alta, media,
@@ -307,7 +306,7 @@ export default function App() {
     // existiendo para Mi lista.
     sat: 0,
     niveles: [] as Nivel[],
-  }), [estadoSeleccionado, estadosVarios, estadosExcluidos, ciudadSeleccionada, carreras, tiposUniversidad, precioMaximo, exigirSAT, satRango, satSinRequisito]));
+  }), [estadoSeleccionado, estadosVarios, estadosExcluidos, ciudadSeleccionada, carreras, tiposUniversidad, precioMaximo, politicasSAT, satRango, satSinRequisito]));
 
   /** Salario de la carrera elegida en esta universidad (el mayor si eligió varias); null = no lo publica. */
   const salarioCarrera = useCallback((uni: Universidad): number | null => {
@@ -352,7 +351,7 @@ export default function App() {
     // Mientras baja el archivo de carreras no se filtra: el número se corrige cuando llega.
     const filtroCarreraActivo = filtros.carreras.length > 0 && carrerasPorUnitid.size > 0;
     const filtroPrecioActivo = precio < PRECIO_MAXIMO_SLIDER;
-    const filtroPoliticaActivo = politica !== 'todos';
+    const filtroPoliticaActivo = politicaFiltra(politica);
 
     const faltantes = new Map<number, string[]>();
 
@@ -414,11 +413,9 @@ export default function App() {
         if (ofrece == null) falta.push('Sin datos de carreras');
       }
 
-      // Las que no informan su política solo aparecen en "Todos": mostrarlas bajo
-      // "Obligatorio" u "Opcional" haría creer que lo son.
-      const cumplePolitica = !filtroPoliticaActivo || (politica === 'no-exige'
-        ? uni.ADMCON7 != null && NO_EXIGEN_SAT.includes(uni.ADMCON7)
-        : uni.ADMCON7 === POLITICA_SAT[politica]);
+      // Las que no informan su política solo aparecen con las tres casillas marcadas: mostrarlas
+      // bajo "Obligatorio" u "Opcional" haría creer que lo son.
+      const cumplePolitica = !filtroPoliticaActivo || politica.some(p => uni.ADMCON7 === POLITICA_SAT[p]);
 
       if (cumplePolitica) (porEncima ? encimaSinUbicacion : sinUbicacion).push(uni);
       if (estado !== 'todos' && uni.STABBR !== estado) return false;
@@ -437,11 +434,10 @@ export default function App() {
 
     // Cuántas quedarían con cada opción de "¿Piden el SAT?" (con los niveles marcados, si hay).
     const contarPolitica = (lista: Universidad[]): Record<string, number> => {
-      const conteo: Record<string, number> = { todos: lista.length };
+      const conteo: Record<string, number> = {};
       for (const [opcion, valor] of Object.entries(POLITICA_SAT)) {
         conteo[opcion] = lista.filter(u => u.ADMCON7 === valor).length;
       }
-      conteo['no-exige'] = conteo.opcional + conteo['no-considera'];
       return conteo;
     };
 
@@ -504,7 +500,7 @@ export default function App() {
     [satRango != null, 'rango de SAT'],
     [estadoSeleccionado !== 'todos' || estadosVarios.length > 0 || estadosExcluidos.length > 0, 'estado'],
     [carreras.length > 0, 'carrera'],
-    [exigirSAT !== 'todos', '¿piden el SAT?'],
+    [politicaFiltra(politicasSAT), '¿piden el SAT?'],
     // Marcar los tres tipos equivale a no filtrar.
     [tiposUniversidad.length === 1, 'tipo de universidad'],
     [precioMaximo < PRECIO_MAXIMO_SLIDER, 'costo máximo'],
@@ -523,7 +519,7 @@ export default function App() {
   const limpiarFiltros = () => {
     setFiltrosAntes({
       busqueda: busquedaNombre, estado: estadoSeleccionado, estados: estadosVarios, excluidos: estadosExcluidos, ciudad: ciudadSeleccionada, carreras,
-      puntajeMath, puntajeLectura, puntajeSoloTotal, exigirSAT, satRango, satSinRequisito, niveles: nivelesSAT,
+      puntajeMath, puntajeLectura, puntajeSoloTotal, politicasSAT, satRango, satSinRequisito, niveles: nivelesSAT,
       tipos: tiposUniversidad, precio: precioMaximo, ordenarPor, ordenDireccion,
     });
     // El puntaje del estudiante no se borra: ya no es un filtro de la portada (vive en Mi lista).
@@ -535,7 +531,7 @@ export default function App() {
     setCarreras([]);
     setSatRango(null);
     setSatSinRequisito(false);
-    setExigirSAT('todos');
+    setPoliticasSAT([...POLITICAS_SAT]);
     setNivelesSAT([]);
     setTiposUniversidad([]);
     setPrecioMaximo(PRECIO_MAXIMO_SLIDER);
@@ -1014,7 +1010,7 @@ export default function App() {
                 puntajeMath={puntajeMath} setPuntajeMath={setPuntajeMath}
                 puntajeLectura={puntajeLectura} setPuntajeLectura={setPuntajeLectura}
                 puntajeSoloTotal={puntajeSoloTotal} setPuntajeSoloTotal={setPuntajeSoloTotal}
-                puntajeTotal={puntajeTotal} exigirSAT={exigirSAT} setExigirSAT={setExigirSAT}
+                puntajeTotal={puntajeTotal} politicasSAT={politicasSAT} setPoliticasSAT={setPoliticasSAT}
                 tiposUniversidad={tiposUniversidad} setTiposUniversidad={setTiposUniversidad}
                 precioMaximo={precioMaximo} setPrecioMaximo={setPrecioMaximo}
                 nombresEstados={NOMBRES_ESTADOS}

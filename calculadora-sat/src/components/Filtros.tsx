@@ -3,14 +3,27 @@ import type { ReactNode } from 'react';
 import { InfoTooltip } from './InfoTooltip';
 import { glosarioCampos } from '../utils/glosarioCampos';
 import type { TipoControl } from '../utils/tipoControl';
+import { POLITICAS_SAT } from '../utils/filtrosURL';
+import type { PoliticaSAT } from '../utils/filtrosURL';
 
-/** Qué significa cada opción de "¿Piden el SAT?", para que no se confundan opcional y no considerado. */
+/** Casillas de "¿Piden el SAT?". Ya no hay "Todos" (= las tres marcadas) ni "No lo exigen" (= Opcional + No considerado). */
+const TEXTO_POLITICA: Record<PoliticaSAT, string> = {
+  requerido: 'Obligatorio',
+  opcional: 'Opcional',
+  'no-considera': 'No considerado',
+};
+
+/**
+ * Qué significa lo marcado, para que no se confundan opcional y no considerado. Con una sola
+ * casilla, su definición; con dos, qué combinación queda; con las tres o ninguna, que se ven todas.
+ */
 const EXPLICACION_POLITICA: Record<string, string> = {
-  todos: 'Muestra todas, pidan o no el SAT.',
   requerido: 'Tienes que enviar tu puntaje SAT (o ACT) para postular.',
   opcional: 'No es obligatorio, pero si lo envías lo toman en cuenta: un buen puntaje suma.',
   'no-considera': 'No lo piden y no lo miran aunque lo envíes: deciden con tus notas, ensayos y actividades.',
-  'no-exige': 'Puedes postular sin SAT: lo hacen opcional o no lo toman en cuenta.',
+  'opcional,no-considera': 'Puedes postular sin SAT: lo hacen opcional o no lo consideran.',
+  'requerido,opcional': 'Las que lo piden o lo toman en cuenta si lo envías: tu puntaje cuenta.',
+  'requerido,no-considera': 'Las que lo piden y las que no lo consideran (sin las opcionales).',
 };
 
 interface Props {
@@ -32,8 +45,8 @@ interface Props {
   setPuntajeSoloTotal: (v: number) => void;
   puntajeTotal: number;
   // Adicionales
-  exigirSAT: string;
-  setExigirSAT: (v: string) => void;
+  politicasSAT: PoliticaSAT[];
+  setPoliticasSAT: (v: PoliticaSAT[]) => void;
   tiposUniversidad: TipoControl[];
   setTiposUniversidad: (v: TipoControl[]) => void;
   precioMaximo: number;
@@ -128,37 +141,6 @@ function Seccion({ titulo, ayuda, clase, children }: { titulo: string; ayuda?: s
   );
 }
 
-/**
- * Opciones como burbujas de hoja de respuestas: se "rellena" la elegida. `cuenta`: cuántos
- * resultados quedarían al elegirla.
- */
-function Burbujas({ nombre, valor, opciones, onCambio }: {
-  nombre: string;
-  valor: string;
-  opciones: { valor: string; texto: string; cuenta?: number }[];
-  onCambio: (v: string) => void;
-}) {
-  return (
-    <div className="burbujas">
-      {opciones.map((o) => (
-        <label key={o.valor} className="burbuja">
-          <input
-            type="radio"
-            name={nombre}
-            value={o.valor}
-            checked={valor === o.valor}
-            onChange={() => onCambio(o.valor)}
-          />
-          <span>
-            {o.texto}
-            {o.cuenta != null && <span className="nivel-opcion-cuenta numero">{o.cuenta.toLocaleString('en-US')}</span>}
-          </span>
-        </label>
-      ))}
-    </div>
-  );
-}
-
 /** Casilla cuadrada (selección múltiple), con el mismo estilo de la hoja de respuestas. */
 function Casilla({ marcada, texto, onCambio, deshabilitada = false }: {
   marcada: boolean;
@@ -190,6 +172,37 @@ function TiposUniversidad({ tipos, setTipos }: { tipos: TipoControl[]; setTipos:
         <p className="ayuda">Solo consideramos privadas <strong>sin fines de lucro</strong>.</p>
       )}
       {tipos.length === 0 && <p className="ayuda">Sin marcar, se muestran todas.</p>}
+    </div>
+  );
+}
+
+/**
+ * "¿Piden el SAT?" con casillas, como el tipo de universidad: se combinan libremente. Por
+ * defecto van las tres marcadas (se ven todas). Cada una dice cuántas universidades tiene.
+ */
+function PoliticasSAT({ politicas, setPoliticas, conteo }: {
+  politicas: PoliticaSAT[];
+  setPoliticas: (v: PoliticaSAT[]) => void;
+  conteo: Record<string, number>;
+}) {
+  const tiene = (p: PoliticaSAT) => politicas.includes(p);
+  // Siempre en el orden de POLITICAS_SAT: así la URL y la explicación no dependen del orden de los clics.
+  const alternar = (p: PoliticaSAT) => setPoliticas(POLITICAS_SAT.filter(x => (x === p ? !tiene(x) : tiene(x))));
+  const explicacion = politicas.length === 0
+    ? 'Sin marcar, se muestran todas.'
+    : politicas.length === POLITICAS_SAT.length
+      ? 'Muestra todas, pidan o no el SAT.'
+      : EXPLICACION_POLITICA[politicas.join(',')];
+
+  return (
+    <div className="burbujas">
+      {POLITICAS_SAT.map(p => (
+        <Casilla key={p} marcada={tiene(p)} onCambio={() => alternar(p)} texto={<>
+          {TEXTO_POLITICA[p]}
+          {conteo[p] != null && <span className="nivel-opcion-cuenta numero">{conteo[p].toLocaleString('en-US')}</span>}
+        </>} />
+      ))}
+      <p className="ayuda politica-explicacion">{explicacion}</p>
     </div>
   );
 }
@@ -427,7 +440,7 @@ export function Filtros({
   puntajeLectura, setPuntajeLectura,
   puntajeSoloTotal, setPuntajeSoloTotal,
   puntajeTotal,
-  exigirSAT, setExigirSAT,
+  politicasSAT, setPoliticasSAT,
   tiposUniversidad, setTiposUniversidad,
   precioMaximo, setPrecioMaximo,
   filtrosActivos, onLimpiar,
@@ -530,19 +543,7 @@ export function Filtros({
 
       {/* POLÍTICA SAT: junto al puntaje, porque es lo siguiente que se pregunta quien da el SAT. */}
       <Seccion titulo="¿Piden el SAT?" ayuda={glosarioCampos.ADMCON7}>
-        <Burbujas
-          nombre="politica-sat"
-          valor={exigirSAT}
-          onCambio={setExigirSAT}
-          opciones={[
-            { valor: 'todos', texto: 'Todos', cuenta: conteoPolitica.todos },
-            { valor: 'no-exige', texto: 'No lo exigen', cuenta: conteoPolitica['no-exige'] },
-            { valor: 'requerido', texto: 'Obligatorio', cuenta: conteoPolitica.requerido },
-            { valor: 'opcional', texto: 'Opcional', cuenta: conteoPolitica.opcional },
-            { valor: 'no-considera', texto: 'No lo toman en cuenta', cuenta: conteoPolitica['no-considera'] },
-          ]}
-        />
-        <p className="ayuda politica-explicacion">{EXPLICACION_POLITICA[exigirSAT]}</p>
+        <PoliticasSAT politicas={politicasSAT} setPoliticas={setPoliticasSAT} conteo={conteoPolitica} />
       </Seccion>
 
       {/* TIPO */}

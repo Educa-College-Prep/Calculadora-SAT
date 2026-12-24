@@ -13,14 +13,14 @@ export const formatPorcentaje = (valor: number | null | undefined): string | nul
 export const formatPoliticaSAT = (politica: string | null | undefined): string | null => {
   if (politica === 'Requerido') return 'Obligatorio';
   if (politica === 'Considerado pero no requerido') return 'Opcional';
-  if (politica === 'Ni requerido ni recomendado') return 'No lo toman en cuenta';
+  if (politica === 'Ni requerido ni recomendado') return 'No considerado';
   if (politica === 'Recomendado') return 'Recomendado';
   return null;
 };
 
 /** La política del SAT como chip de la lista: "SAT obligatorio", "SAT opcional"… */
 export const chipPoliticaSAT = (politica: string | null | undefined): string | null => {
-  if (politica === 'Ni requerido ni recomendado') return 'No toman en cuenta el SAT';
+  if (politica === 'Ni requerido ni recomendado') return 'SAT no considerado';
   const texto = formatPoliticaSAT(politica);
   return texto ? `SAT ${texto.toLowerCase()}` : null;
 };
