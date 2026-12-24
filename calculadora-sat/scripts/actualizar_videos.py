@@ -320,6 +320,14 @@ def enlace(video_id):
     return f'https://youtu.be/{video_id}'
 
 
+def enlace_md(video):
+    """Enlace en Markdown para la descripción del PR. La barra | se escapa porque en una tabla de
+    GitHub separa columnas: un título como "Camino a la NASA | Aerospace Engineering" partía la
+    celda en dos y el enlace se perdía."""
+    titulo = limpiar_titulo(video['titulo']).replace('|', '\\|')
+    return f'[{titulo}]({enlace(video["id"])})'
+
+
 def escribir_salida(hay_nuevos):
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
@@ -437,7 +445,7 @@ def resumen(fuente, agregados, revisar, sin_universidad, nombre):
         ]
         for v, candidatas, motivo in revisar:
             sugeridas = ', '.join(f'{nombre[u]} ({u})' for u in candidatas)
-            lineas.append(f'| [{limpiar_titulo(v["titulo"])}]({enlace(v["id"])}) | {sugeridas} | {motivo} |')
+            lineas.append(f'| {enlace_md(v)} | {sugeridas} | {motivo} |')
         lineas.append('')
     con_dudas = [a for a in agregados if a[3]]
     seguros = [a for a in agregados if not a[3]]
@@ -449,7 +457,7 @@ def resumen(fuente, agregados, revisar, sin_universidad, nombre):
             '| Universidad | Tipo | Video | Por qué la duda |', '|---|---|---|---|',
         ]
         for v, unitid, tipo, nota in con_dudas:
-            lineas.append(f'| {nombre[unitid]} | {tipo} | [{limpiar_titulo(v["titulo"])}]({enlace(v["id"])}) | {nota} |')
+            lineas.append(f'| {nombre[unitid]} | {tipo} | {enlace_md(v)} | {nota} |')
         lineas.append('')
     if seguros:
         lineas += [
@@ -458,7 +466,7 @@ def resumen(fuente, agregados, revisar, sin_universidad, nombre):
             '| Universidad | Tipo | Video |', '|---|---|---|',
         ]
         for v, unitid, tipo, _ in seguros:
-            lineas.append(f'| {nombre[unitid]} | {tipo} | [{limpiar_titulo(v["titulo"])}]({enlace(v["id"])}) |')
+            lineas.append(f'| {nombre[unitid]} | {tipo} | {enlace_md(v)} |')
         lineas.append('')
     if sin_universidad:
         lineas += [
@@ -467,7 +475,7 @@ def resumen(fuente, agregados, revisar, sin_universidad, nombre):
             'Si alguno sí es de una universidad de EE.UU., el robot no reconoció el nombre: agrégalo a mano '
             'y, si el nombre es un apodo común, súmalo a `src/utils/aliases.ts`.', '',
         ]
-        lineas += [f'- [{limpiar_titulo(v["titulo"])}]({enlace(v["id"])})' for v in sin_universidad]
+        lineas += [f'- {enlace_md(v)}' for v in sin_universidad]
         lineas += ['', '</details>', '']
     lineas.append('Al mergear, los videos aparecen en la ficha de cada universidad.')
     return '\n'.join(lineas) + '\n'
