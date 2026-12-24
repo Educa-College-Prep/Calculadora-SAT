@@ -30,6 +30,12 @@ Cómo decide la universidad de cada video:
   Tipo: "tour" si el título dice tour; si no, testimonio. Los "Fun Facts" no son ni una cosa
   ni la otra y no se agregan.
 
+Videos que ya no se pueden ver: con la clave de la API, cada corrida revisa también los videos
+que ya están en las fichas. Si uno se volvió privado, se borró o su dueño no deja verlo fuera de
+YouTube, la ficha mostraría la miniatura pero al darle play saldría un error: el robot lo saca en el
+PR (sección "Ya no se pueden ver") sin anotarlo en "ignorados", así lo vuelve a proponer si se
+hace público. Sin clave no se puede revisar y no se toca nada.
+
 Todo video que el robot ya vio queda anotado (en la universidad o en "ignorados"), así no lo
 vuelve a proponer. Lo que no estaba seguro de ubicar queda marcado en el PR: "Agregados, pero confírmalos" o
 "No agregados".
@@ -65,6 +71,11 @@ LISTA_LARGOS = 'UULF' + CANAL_ID[2:]
 LISTA_SUBIDOS = 'UU' + CANAL_ID[2:]
 API = 'https://www.googleapis.com/youtube/v3'
 RSS = f'https://www.youtube.com/feeds/videos.xml?channel_id={CANAL_ID}'
+
+# Si la API dice que no se puede ver más de esta fracción de los videos ya puestos, lo más probable
+# es que falle la API (cuota, respuesta a medias), no que Educa haya ocultado medio canal: no se
+# saca nada y se avisa.
+MAXIMO_NO_VISIBLES = 0.2
 
 # Los Shorts son verticales: en el marco 16:9 de la ficha se ven mal. No se pueden reconocer por
 # la duración (hay testimonios normales de 1–2 minutos y Shorts de hasta 3), así que se usa la
@@ -149,6 +160,67 @@ def videos_por_api(clave):
                 'en_vivo': snippet.get('liveBroadcastContent') not in (None, 'none'),
             })
     return videos
+
+
+def videos_que_no_se_ven(datos, clave):
+    """Videos de las fichas que ya no se pueden ver en la ficha: [(unitid, video, motivo)].
+
+    Con una clave de API (no la del dueño del canal), /videos solo devuelve los videos que cualquiera
+    puede ver: uno privado o borrado simplemente no viene en la respuesta. La API no dice cuál de las
+    dos cosas es, pero para la ficha da igual. De los que sí vienen, status.embeddable dice si el
+    dueño deja reproducirlo fuera de YouTube (la ficha lo reproduce insertado).
+    Devuelve None si no se pudo revisar bien (red, cuota, respuesta sospechosa).
+    """
+    puestos = []  # (unitid, video)
+    for unitid, ficha in datos['universidades'].items():
+        if ficha.get('tour'):
+            puestos.append((unitid, ficha['tour']))
+        puestos += [(unitid, v) for v in ficha.get('testimonios', [])]
+    ids = sorted({v['id'] for _, v in puestos})
+    estado = {}
+    try:
+        for i in range(0, len(ids), 50):
+            parametros = {'part': 'status', 'id': ','.join(ids[i:i + 50]), 'key': clave}
+            for item in pedir_json(f'{API}/videos?{urllib.parse.urlencode(parametros)}').get('items', []):
+                estado[item['id']] = item.get('status', {})
+    except Exception as error:
+        print(f'No se pudo revisar si los videos puestos se siguen viendo ({error}). No se saca ninguno.')
+        return None
+
+    def motivo_de(video_id):
+        if video_id not in estado:
+            return 'privado o borrado en YouTube'
+        if estado[video_id].get('privacyStatus') == 'private':
+            return 'privado en YouTube'
+        if estado[video_id].get('embeddable') is False:
+            return 'el canal no deja verlo fuera de YouTube'
+        return None
+
+    no_visibles = {i: m for i in ids if (m := motivo_de(i))}
+    if ids and len(no_visibles) > MAXIMO_NO_VISIBLES * len(ids):
+        aviso = (f'La API dice que {len(no_visibles)} de {len(ids)} videos puestos no se pueden ver: '
+                 'parece una falla de la API. No se saca ninguno.')
+        print(aviso)
+        if os.environ.get('GITHUB_ACTIONS'):
+            print(f'::warning::{aviso}')
+        return None
+    return [(u, v, no_visibles[v['id']]) for u, v in puestos if v['id'] in no_visibles]
+
+
+def sacar_videos(datos, quitar):
+    """Saca de las fichas los videos que ya no se ven. No van a "ignorados": si vuelven a ser
+    públicos, el robot los propone de nuevo como cualquier video nuevo."""
+    ids = {v['id'] for _, v, _ in quitar}
+    for unitid in {u for u, _, _ in quitar}:
+        ficha = datos['universidades'][unitid]
+        if ficha.get('tour') and ficha['tour']['id'] in ids:
+            del ficha['tour']
+        if 'testimonios' in ficha:
+            ficha['testimonios'] = [v for v in ficha['testimonios'] if v['id'] not in ids]
+            if not ficha['testimonios']:
+                del ficha['testimonios']
+        if not ficha.get('tour') and not ficha.get('testimonios'):
+            del datos['universidades'][unitid]
 
 
 def videos_por_rss():
@@ -320,6 +392,14 @@ def enlace(video_id):
     return f'https://youtu.be/{video_id}'
 
 
+def enlace_md(video):
+    """Enlace en Markdown para la descripción del PR. La barra | se escapa porque en una tabla de
+    GitHub separa columnas: un título como "Camino a la NASA | Aerospace Engineering" partía la
+    celda en dos y el enlace se perdía."""
+    titulo = limpiar_titulo(video['titulo']).replace('|', '\\|')
+    return f'[{titulo}]({enlace(video["id"])})'
+
+
 def escribir_salida(hay_nuevos):
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
@@ -350,6 +430,11 @@ def main():
         datos = json.load(f)
     with open(ARCHIVO_UNIVERSIDADES, encoding='utf-8') as f:
         reconocedor = Reconocedor(json.load(f), leer_alias())
+
+    # Primero se sacan los que ya no se ven; así, si alguno sigue en la lista del canal, no cuenta
+    # como visto y no se vuelve a agregar en esta misma corrida.
+    quitados = (videos_que_no_se_ven(datos, clave) or []) if clave else []
+    sacar_videos(datos, quitados)
 
     vistos = ya_vistos(datos)
     nuevos = [v for v in videos if v['id'] and v['id'] not in vistos]
@@ -408,7 +493,7 @@ def main():
                 ficha.setdefault('testimonios', []).insert(0, video)
             agregados.append((v, unitid, tipo, nota))
 
-    hay_nuevos = bool(agregados or revisar or sin_universidad)
+    hay_nuevos = bool(agregados or revisar or sin_universidad or quitados)
     if hay_nuevos:
         # Ordenadas por nombre para que el archivo sea fácil de recorrer y los diffs, limpios.
         datos['universidades'] = dict(sorted(datos['universidades'].items(), key=lambda kv: kv[1]['nombre']))
@@ -418,15 +503,32 @@ def main():
 
     os.makedirs(CACHE, exist_ok=True)
     with open(RESUMEN, 'w', encoding='utf-8') as f:
-        f.write(resumen(fuente, agregados, revisar, sin_universidad, reconocedor.nombre))
+        f.write(resumen(fuente, agregados, revisar, sin_universidad, quitados, reconocedor.nombre))
     print(f'Leídos {len(videos)} videos de {fuente}: {len(nuevos)} sin ver, {len(saltados)} Shorts o en vivo.')
+    print(f'Ya no se ven (sacados): {len(quitados)}')
     print(f'Agregados: {len(agregados)} · No agregados: {len(revisar)} · Sin universidad de EE.UU.: {len(sin_universidad)}')
     escribir_salida(hay_nuevos)
 
 
-def resumen(fuente, agregados, revisar, sin_universidad, nombre):
+def nombre_de(nombre, unitid):
+    """Nombre de la universidad; si ya no está en universidades.json, su UNITID."""
+    return nombre.get(int(unitid)) or nombre.get(unitid) or f'UNITID {unitid}'
+
+
+def resumen(fuente, agregados, revisar, sin_universidad, quitados, nombre):
     """Descripción del PR: lo que se agregó, lo dudoso y lo que se dejó fuera."""
     lineas = [f'Videos nuevos del canal de Educa en YouTube, leídos de {fuente} el {date.today().isoformat()}.', '']
+    if quitados:
+        lineas += [
+            f'## 🚫 Ya no se pueden ver: se sacan de la ficha ({len(quitados)})', '',
+            'YouTube ya no deja verlos (en la ficha saldría un error al darle play), así que este PR los saca. '
+            'No quedan en `ignorados`: si vuelven a ser públicos, el robot los propone de nuevo. '
+            'Si alguno sí se ve, devuélvelo a mano en `src/data/videos_universidades.json` en este mismo PR.', '',
+            '| Universidad | Video | Por qué |', '|---|---|---|',
+        ]
+        for unitid, v, motivo in quitados:
+            lineas.append(f'| {nombre_de(nombre, unitid)} | {enlace_md(v)} | {motivo} |')
+        lineas.append('')
     if revisar:
         lineas += [
             f'## ❓ No agregados: ¿son de esta universidad? ({len(revisar)})', '',
@@ -437,7 +539,7 @@ def resumen(fuente, agregados, revisar, sin_universidad, nombre):
         ]
         for v, candidatas, motivo in revisar:
             sugeridas = ', '.join(f'{nombre[u]} ({u})' for u in candidatas)
-            lineas.append(f'| [{limpiar_titulo(v["titulo"])}]({enlace(v["id"])}) | {sugeridas} | {motivo} |')
+            lineas.append(f'| {enlace_md(v)} | {sugeridas} | {motivo} |')
         lineas.append('')
     con_dudas = [a for a in agregados if a[3]]
     seguros = [a for a in agregados if not a[3]]
@@ -449,7 +551,7 @@ def resumen(fuente, agregados, revisar, sin_universidad, nombre):
             '| Universidad | Tipo | Video | Por qué la duda |', '|---|---|---|---|',
         ]
         for v, unitid, tipo, nota in con_dudas:
-            lineas.append(f'| {nombre[unitid]} | {tipo} | [{limpiar_titulo(v["titulo"])}]({enlace(v["id"])}) | {nota} |')
+            lineas.append(f'| {nombre[unitid]} | {tipo} | {enlace_md(v)} | {nota} |')
         lineas.append('')
     if seguros:
         lineas += [
@@ -458,7 +560,7 @@ def resumen(fuente, agregados, revisar, sin_universidad, nombre):
             '| Universidad | Tipo | Video |', '|---|---|---|',
         ]
         for v, unitid, tipo, _ in seguros:
-            lineas.append(f'| {nombre[unitid]} | {tipo} | [{limpiar_titulo(v["titulo"])}]({enlace(v["id"])}) |')
+            lineas.append(f'| {nombre[unitid]} | {tipo} | {enlace_md(v)} |')
         lineas.append('')
     if sin_universidad:
         lineas += [
@@ -467,9 +569,9 @@ def resumen(fuente, agregados, revisar, sin_universidad, nombre):
             'Si alguno sí es de una universidad de EE.UU., el robot no reconoció el nombre: agrégalo a mano '
             'y, si el nombre es un apodo común, súmalo a `src/utils/aliases.ts`.', '',
         ]
-        lineas += [f'- [{limpiar_titulo(v["titulo"])}]({enlace(v["id"])})' for v in sin_universidad]
+        lineas += [f'- {enlace_md(v)}' for v in sin_universidad]
         lineas += ['', '</details>', '']
-    lineas.append('Al mergear, los videos aparecen en la ficha de cada universidad.')
+    lineas.append('Al mergear, las fichas de cada universidad se actualizan.')
     return '\n'.join(lineas) + '\n'
 
 
