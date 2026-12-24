@@ -3426,7 +3426,6 @@ html:has(.flujo) { scroll-padding-bottom: 120px; }
 .resultados-cabecera-texto { flex: 1 1 520px; display: flex; flex-direction: column; gap: 12px; }
 .resultados-titulo { margin: 0; font-size: clamp(26px, 3vw, 34px); line-height: 1.2; font-weight: 600; color: var(--tinta-fuerte); }
 .resultados-respuestas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.resultados-respuestas-etiqueta { font-size: 13px; color: var(--grafito-suave); }
 /* Cada respuesta es una píldora con dos partes: el texto (lleva a su paso para cambiarlo) y, si
    hay algo elegido, una x que lo quita ahí mismo. Las que están en "cualquiera" van más claras. */
 .resultados-respuesta {
@@ -3617,7 +3616,6 @@ html[data-vista='ficha'] .barra-educa-lista-largo { display: none; }
      se estiraba al ancho de todos los chips juntos y el celular alejaba toda la página. */
   .resultados-cabecera-texto { flex-basis: 100%; min-width: 0; gap: 8px; }
   .resultados-titulo { font-size: 21px; }
-  .resultados-respuestas-etiqueta { display: none; }
   .resultados-respuestas {
     flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 2px 16px;
     scrollbar-width: none; overscroll-behavior-x: contain;

@@ -20,7 +20,6 @@ import { PasoEnBurbuja } from './components/FlujoPasos';
 import { precargarListaFotos } from './utils/fotos';
 import { CARRERAS_COMUNES, TITULOS_PASOS } from './data/pasos';
 import { useArchivoCarreras, nombreCarrera } from './utils/salariosCarreras';
-import { resumirNombres } from './utils/formatters';
 import { DetalleUniversidad } from './components/DetalleUniversidad';
 import { ComparadorUniversidades } from './components/ComparadorUniversidades';
 import type { AvisoLista } from './components/ComparadorUniversidades';
@@ -32,7 +31,7 @@ import { EVENTO_INICIO, EVENTO_MI_LISTA, EVENTO_VISTA, ID_BUSCADOR_BARRA } from 
 import { createPortal } from 'react-dom';
 import { PRESUPUESTOS } from './data/pasos';
 
-/** Opción del filtro "¿Piden el SAT?" → valor de ADMCON7 (política de puntajes de IPEDS). */
+/** Opción del filtro "Política del SAT" → valor de ADMCON7 (política de puntajes de IPEDS). */
 const POLITICA_SAT: Record<PoliticaSAT, string> = {
   requerido: 'Requerido',
   opcional: 'Considerado pero no requerido',
@@ -126,7 +125,7 @@ export default function App() {
   /** Total escrito directamente, para quien no recuerda sus dos secciones (0 = vacío). */
   const [puntajeSoloTotal, setPuntajeSoloTotal] = useState<number>(inicial.puntajeSoloTotal);
 
-  /** "¿Piden el SAT?": políticas marcadas (las tres = todas). */
+  /** "Política del SAT": políticas marcadas (las tres = todas). */
   const [politicasSAT, setPoliticasSAT] = useState<PoliticaSAT[]>(inicial.politicasSAT);
   /** "Tus posibilidades de entrar": niveles marcados (vacío = todos); solo con puntaje SAT. */
   const [nivelesSAT, setNivelesSAT] = useState<Nivel[]>(inicial.niveles);
@@ -358,7 +357,7 @@ export default function App() {
     // El mapa nacional usa todas las que pasan los filtros MENOS estado/ciudad;
     // si no, al elegir un estado los demás quedan sin datos y no se pueden clickear.
     const sinUbicacion: Universidad[] = [];
-    // Las que pasan todos los filtros menos "¿Piden el SAT?": con ellas se cuenta cuántas
+    // Las que pasan todos los filtros menos "Política del SAT": con ellas se cuenta cuántas
     // quedarían con cada opción de ese filtro, antes de elegirla.
     const sinFiltroPolitica: Universidad[] = [];
     // Las que piden bastante más que el puntaje: no entran en los resultados, pero pasan por los
@@ -432,7 +431,7 @@ export default function App() {
       return !porEncima;
     });
 
-    // Cuántas quedarían con cada opción de "¿Piden el SAT?" (con los niveles marcados, si hay).
+    // Cuántas quedarían con cada opción de "Política del SAT" (con los niveles marcados, si hay).
     const contarPolitica = (lista: Universidad[]): Record<string, number> => {
       const conteo: Record<string, number> = {};
       for (const [opcion, valor] of Object.entries(POLITICA_SAT)) {
@@ -500,7 +499,7 @@ export default function App() {
     [satRango != null, 'rango de SAT'],
     [estadoSeleccionado !== 'todos' || estadosVarios.length > 0 || estadosExcluidos.length > 0, 'estado'],
     [carreras.length > 0, 'carrera'],
-    [politicaFiltra(politicasSAT), '¿piden el SAT?'],
+    [politicaFiltra(politicasSAT), 'política del SAT'],
     // Marcar los tres tipos equivale a no filtrar.
     [tiposUniversidad.length === 1, 'tipo de universidad'],
     [precioMaximo < PRECIO_MAXIMO_SLIDER, 'costo máximo'],
@@ -634,8 +633,6 @@ export default function App() {
     () => [...new Set(carreras.map(c => CARRERAS_COMUNES.find(g => g.cips.includes(c))?.nombre ?? nombreCarrera(c, archivoCarreras)))],
     [carreras, archivoCarreras],
   );
-  /** "Biología o Psicología", o con muchas "Biología, Psicología, Enfermería y 8 más". */
-  const nombreCarrerasElegidas = useMemo(() => resumirNombres(listaCarrerasElegidas), [listaCarrerasElegidas]);
 
   const listaRef = useRef<HTMLDivElement>(null);
   // Al cambiar el lugar (desde la burbuja del mapa o "Más filtros"), la lista entra suave, sin
@@ -932,20 +929,24 @@ export default function App() {
     // Cada respuesta con lo que hace su "x": quitar ese filtro y volver a "cualquiera", como los
     // filtros de Airbnb. Las que ya están en "cualquiera" no llevan x (no hay nada que quitar).
     const lugarElegido = seleccionEstados.length > 0 || estadosExcluidos.length > 0;
-    const respuestas: { texto: string; quitar: (() => void) | null }[] = [
-      { texto: carreras.length ? nombreCarrerasElegidas : 'Cualquier carrera', quitar: carreras.length ? () => setCarreras([]) : null },
-      { texto: lugar, quitar: lugarElegido ? () => elegirEstados([]) : null },
+    // El paso 1 (carrera) ya no se muestra: el filtro de carrera se quitó hasta tener un dato más
+    // seguro de qué carreras ofrece cada universidad (Scorecard las deduce de los graduados de
+    // años pasados: puede incluir carreras cerradas o no tener las nuevas). Queda para una mejora.
+    // Orden de las píldoras: lugar, SAT y presupuesto (no es el orden de los pasos).
+    const respuestas: { paso: number; texto: string; quitar: (() => void) | null }[] = [
+      { paso: 2, texto: lugar, quitar: lugarElegido ? () => elegirEstados([]) : null },
+      { paso: 4, texto: satRango ? textoRangoSAT(satRango) : 'Cualquier SAT', quitar: satRango ? () => setSatRango(null) : null },
       {
+        paso: 3,
         texto: precioMaximo < PRECIO_MAXIMO_SLIDER ? `Hasta $${precioMaximo.toLocaleString('en-US')} al año`
           : masDeTope ? `Más de $${PRESUPUESTOS[PRESUPUESTOS.length - 1].toLocaleString('en-US')} al año` : 'Cualquier presupuesto',
         quitar: precioMaximo < PRECIO_MAXIMO_SLIDER || masDeTope ? () => { setPrecioMaximo(PRECIO_MAXIMO_SLIDER); setMasDeTope(false); } : null,
       },
-      { texto: satRango ? textoRangoSAT(satRango) : 'Cualquier SAT', quitar: satRango ? () => setSatRango(null) : null },
     ];
 
     // Lo que solo se cambia en "Más filtros" (lo demás ya está en los chips de arriba).
     const extrasActivos = filtrosActivos.filter(f =>
-      f === '¿piden el SAT?' || f === 'tipo de universidad').length;
+      f === 'política del SAT' || f === 'tipo de universidad').length;
 
     return (
       <>
@@ -958,12 +959,11 @@ export default function App() {
                   {universidadesFiltradas.length === 1 ? 'universidad encaja' : 'universidades encajan'} contigo
                 </h1>
                 <div className="resultados-respuestas">
-                  <span className="resultados-respuestas-etiqueta">Lo que nos contaste:</span>
                   {/* Tocar el texto lleva a su paso para cambiarlo; la x lo quita sin salir de aquí. */}
-                  {respuestas.map(({ texto, quitar }, i) => (
-                    <span key={TITULOS_PASOS[i]} className={`resultados-respuesta${quitar ? ' resultados-respuesta-activa' : ''}`}>
-                      <button type="button" className="resultados-respuesta-editar" onClick={() => editarPaso(i + 1)}
-                        aria-label={`Cambiar ${TITULOS_PASOS[i]}: ${texto}`}>
+                  {respuestas.map(({ paso, texto, quitar }) => (
+                    <span key={TITULOS_PASOS[paso - 1]} className={`resultados-respuesta${quitar ? ' resultados-respuesta-activa' : ''}`}>
+                      <button type="button" className="resultados-respuesta-editar" onClick={() => editarPaso(paso)}
+                        aria-label={`Cambiar ${TITULOS_PASOS[paso - 1]}: ${texto}`}>
                         <span className="resultados-respuesta-texto">{texto}</span>
                         {!quitar && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>}
                       </button>

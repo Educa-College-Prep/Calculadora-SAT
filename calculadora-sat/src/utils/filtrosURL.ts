@@ -14,7 +14,7 @@ import type { TipoControl } from './tipoControl';
 import { CODIGO_ISLAS } from './estados';
 
 /**
- * Opciones de "¿Piden el SAT?" (casillas, como el tipo de universidad), en el orden en que se
+ * Opciones de "Política del SAT" (casillas, como el tipo de universidad), en el orden en que se
  * muestran. Las tres marcadas = sin filtro: es lo que antes era "Todos".
  */
 export type PoliticaSAT = 'requerido' | 'opcional' | 'no-considera';
@@ -41,7 +41,7 @@ export interface FiltrosURL {
   puntajeMath: number;
   puntajeLectura: number;
   puntajeSoloTotal: number;
-  /** Políticas de SAT marcadas en "¿Piden el SAT?". */
+  /** Políticas de SAT marcadas en "Política del SAT". */
   politicasSAT: PoliticaSAT[];
   /** Rango de SAT promedio de las universidades (desde, hasta); null = cualquiera. */
   satRango: [number, number] | null;
@@ -147,12 +147,6 @@ function listaDeEstados(valor: string | null): string[] {
     .filter(t => /^[A-Z]{2}$/.test(t)).slice(0, 60);
 }
 
-/** "1101,1107" → códigos CIP de 4 dígitos, sin repetidos. */
-function listaDeCarreras(valor: string | null): string[] {
-  if (!valor) return [];
-  return Array.from(new Set(valor.split(',').map(t => t.trim()))).filter(t => /^\d{4}$/.test(t)).slice(0, 20);
-}
-
 /**
  * Lee los filtros de la URL. Cualquier valor raro (fuera de rango, desconocido, mal escrito)
  * se ignora y queda en su valor por defecto: un enlace mal armado nunca rompe la página.
@@ -186,7 +180,9 @@ export function leerFiltrosDeURL(search: string): FiltrosURL {
     estados: comoLista ? estados : [],
     excluidos,
     ciudad: !comoLista && ciudad && ciudad.length <= 80 ? ciudad : FILTROS_URL_VACIOS.ciudad,
-    carreras: listaDeCarreras(p.get('carrera')),
+    // El filtro de carrera se quitó de la portada (queda para una mejora): un enlace viejo con
+    // ?carrera= no debe filtrar sin que se vea en ninguna parte.
+    carreras: [],
     puntajeMath: mate,
     puntajeLectura: lectura,
     puntajeSoloTotal: mate > 0 && lectura > 0 ? 0 : total,
