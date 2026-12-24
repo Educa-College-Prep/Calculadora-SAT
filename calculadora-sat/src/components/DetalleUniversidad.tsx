@@ -265,11 +265,11 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
         <div className="in hero-contenido">
           <div className="marcas">
             {uni.CONTROL && <span className={claseControl(uni.CONTROL)}>{etiquetaControl(uni.CONTROL)}</span>}
-            {uni.ADMCON7 === 'Requerido' && <span className="marca marca-sat">SAT obligatorio</span>}
+            {uni.ADMCON7 === 'Requerido' && <span className="marca marca-sat-requerido">SAT obligatorio</span>}
             {soloCiudadanos(uni) && <MarcaSoloCiudadanos />}
           </div>
           {ranking && (
-            // Chip con trofeo, del color de su nivel (oro, plata, bronce). El número siempre está:
+            // Chip con trofeo, del color de su nivel (escala de azules: 1–10, 11–25, 26–50). El número siempre está:
             // el color nunca es la única señal.
             <p className={`chip-ranking chip-ranking-${nivelRanking(ranking.puesto)}`} title={`Fuente: ${FUENTE_USNEWS}`}>
               <span className="chip-ranking-icono" aria-hidden="true">

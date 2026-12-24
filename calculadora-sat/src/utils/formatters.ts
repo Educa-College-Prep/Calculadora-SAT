@@ -18,6 +18,14 @@ export const formatPoliticaSAT = (politica: string | null | undefined): string |
   return null;
 };
 
+/** Clase de color del chip de política SAT: rosa malva (obligatorio), ámbar (opcional), gris (no considerado). */
+export const claseChipPoliticaSAT = (politica: string | null | undefined): string => {
+  if (politica === 'Requerido') return 'marca-sat-requerido';
+  if (politica === 'Considerado pero no requerido') return 'marca-sat-opcional';
+  if (politica === 'Ni requerido ni recomendado') return 'marca-sat-no-considera';
+  return '';
+};
+
 /** La política del SAT como chip de la lista: "SAT obligatorio", "SAT opcional"… */
 export const chipPoliticaSAT = (politica: string | null | undefined): string | null => {
   if (politica === 'Ni requerido ni recomendado') return 'SAT no considerado';

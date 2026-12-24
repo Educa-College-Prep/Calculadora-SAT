@@ -681,18 +681,15 @@ select {
   border: 1px solid var(--linea);
   border-radius: 999px;
 }
-.marca-publica { color: var(--tinta-fuerte); background: var(--tinta-fondo); border-color: var(--tinta-suave); }
-.marca-privada { color: #256a5c; background: var(--boligrafo-fondo); border-color: #b5ded7; } /* 5.2:1: el verde de la marca no llegaba a 4.5:1 sobre su fondo */
+/* Paleta de etiquetas de Educa (24/12/2026): pública verde, privada terracota. Todas pasan 4.5:1. */
+.marca-publica { color: #276b50; background: #ddf2e9; border-color: #b5decc; }
+.marca-privada { color: #92572e; background: #fce8d8; border-color: #efcdb3; }
 /* Datos faltantes para los filtros activos. */
 .marca-aviso { color: var(--alerta); background: var(--alerta-fondo); border-color: var(--alerta-borde); }
-.marca-sat { color: var(--grafito); background: var(--hoja); border-color: var(--grafito); }
-.marca-sat::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--grafito);
-}
+/* Política del SAT: obligatorio rosa malva, opcional ámbar, no considerado gris. */
+.marca-sat-requerido { color: #854d70; background: #f1e1eb; border-color: #dfc2d3; }
+.marca-sat-opcional { color: #85621c; background: #f9ebcb; border-color: #ebd79f; }
+.marca-sat-no-considera { color: #626b7d; background: #eceef2; border-color: #d5d9e1; }
 
 .fila-datos { display: grid; grid-template-columns: 84px 112px 96px; grid-auto-columns: 104px; grid-auto-flow: column; gap: 8px; text-align: right; }
 /* El dato por el que se ordena: resaltado, para que se vea por qué la fila va aquí. */
@@ -935,9 +932,11 @@ select {
   background: #fff;
   border: 0;
 }
-.hero .marca-privada, .hero .marca-publica { color: #fff; background: var(--green); }
-.hero .marca-publica { background: var(--brand); }
-/* Ranking: chip relleno con el color de su nivel (oro 1–10, plata 11–25, bronce 26–50), con
+/* Sobre la foto, las etiquetas con color conservan su paleta (con borde) en vez del blanco. */
+.hero .marca-publica { color: #276b50; background: #ddf2e9; border: 1px solid #b5decc; }
+.hero .marca-privada { color: #92572e; background: #fce8d8; border: 1px solid #efcdb3; }
+.hero .marca-sat-requerido { color: #854d70; background: #f1e1eb; border: 1px solid #dfc2d3; }
+/* Ranking: chip relleno con el color de su nivel (escala de azules: 1–10, 11–25, 26–50), con
    trofeo, el número más grande y la fuente al final, más chica. Neutro (más de 50): discreto. */
 .chip-ranking {
   display: flex;
@@ -966,9 +965,9 @@ select {
   background: rgba(0, 0, 0, 0.12);
   border-radius: 50%;
 }
-.chip-ranking-oro { --rank-bg: #ffd23f; --rank-ink: #2a2100; }
-.chip-ranking-plata { --rank-bg: #e3e8f2; --rank-ink: #1b2a57; }
-.chip-ranking-bronce { --rank-bg: #f0b47e; --rank-ink: #3a1d05; }
+.chip-ranking-oro { --rank-bg: #d5e5fa; --rank-ink: #234d80; }
+.chip-ranking-plata { --rank-bg: #e3edfa; --rank-ink: #365d88; }
+.chip-ranking-bronce { --rank-bg: #eff4fa; --rank-ink: #586d86; }
 .chip-ranking-neutro {
   --rank-bg: rgba(255, 255, 255, 0.12);
   --rank-ink: #fff;
@@ -1945,9 +1944,11 @@ html { scroll-behavior: smooth; }
 
 /* Ranking U.S. News: insignia en la lista y línea destacada en la ficha. */
 .marca-ranking { font-weight: 700; }
-.marca-ranking-oro { color: #2a2100; background: #ffd23f; border-color: #f0bf1a; }
-.marca-ranking-plata { color: #1b2a57; background: #e3e8f2; border-color: #c9d1e3; }
-.marca-ranking-bronce { color: #3a1d05; background: #f0b47e; border-color: #de9a5f; }
+/* Escala de azules (24/12/2026): más intenso cuanto mejor el puesto. Los nombres oro/plata/bronce
+   quedan por el nivel (utils nivelRanking), ya no por el color. */
+.marca-ranking-oro { color: #234d80; background: #d5e5fa; border-color: #b7d0ef; }
+.marca-ranking-plata { color: #365d88; background: #e3edfa; border-color: #cfddf0; }
+.marca-ranking-bronce { color: #586d86; background: #eff4fa; border-color: #dde5ef; }
 .marca-ranking-neutro { color: var(--grafito); background: var(--hoja); border-color: var(--linea); }
 
 /* Mi lista: estrella para guardar (en cada fila y en la ficha). */

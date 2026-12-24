@@ -13,9 +13,9 @@ colors:
   niebla: "#f2f3f8"
   blanco: "#ffffff"
   linea: "#d9deea"
-  oro: "#ffd23f"
-  plata: "#e3e8f2"
-  bronce: "#f0b47e"
+  oro: "#d5e5fa"
+  plata: "#e3edfa"
+  bronce: "#eff4fa"
   sube: "#1e7b4a"
   baja: "#b4232f"
 typography:
@@ -170,7 +170,9 @@ Azul marino y azul Educa como estructura, amarillo sol como única chispa de acc
 
 ### Tertiary
 - **Verde campus** (#2e7b6b): chip "Privada sin fines de lucro". El tipo de universidad siempre se distingue por color: azul pública, verde privada.
-- **Oro / Plata / Bronce** (#ffd23f / #e3e8f2 / #f0b47e): chip de ranking según el puesto (1–10, 11–25, 26–50). Más de 50: chip neutro translúcido.
+- **Ranking en escala de azules** (fondo / texto / borde): 1–10 #d5e5fa / #234d80 / #b7d0ef; 11–25 #e3edfa / #365d88 / #cfddf0; 26–50 #eff4fa / #586d86 / #dde5ef. Más de 50: chip neutro. (En el código los niveles siguen llamándose oro, plata y bronce.)
+- **Tipo:** Pública verde (#ddf2e9 / #276b50 / #b5decc); Privada terracota (#fce8d8 / #92572e / #efcdb3).
+- **Política del SAT:** obligatorio rosa malva (#f1e1eb / #854d70 / #dfc2d3); opcional ámbar (#f9ebcb / #85621c / #ebd79f); no considerado gris (#eceef2 / #626b7d / #d5d9e1).
 - **Sube / Baja** (#1e7b4a / #b4232f): crecimiento del salario de una carrera, del 1.er año a los 4 años.
 
 ### Neutral
@@ -183,7 +185,7 @@ Azul marino y azul Educa como estructura, amarillo sol como única chispa de acc
 ### Named Rules
 **The Un Solo Sol Rule.** El amarillo sol marca una sola acción principal por pantalla (el campus tour en el hero, el contacto con Educa en Admisión). El amarillo es de Educa: lo que lleva a otra web (como la calculadora de precio neto de la universidad) nunca va en amarillo. Nunca dos amarillos compitiendo en la misma vista: por eso "En Mi lista" guardado va en blanco con texto marino, no en amarillo.
 
-**The Color Con Significado Rule.** Azul = pública, verde = privada, oro/plata/bronce = ranking. El color nunca es la única señal: el texto ("Pública", "#16") siempre está visible.
+**The Color Con Significado Rule.** Verde = pública, terracota = privada, azules = ranking, rosa malva / ámbar / gris = política del SAT. El color nunca es la única señal: el texto ("Pública", "#16") siempre está visible.
 
 ## Typography
 
