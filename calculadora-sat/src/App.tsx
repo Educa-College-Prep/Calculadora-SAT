@@ -932,15 +932,16 @@ export default function App() {
     // El paso 1 (carrera) ya no se muestra: el filtro de carrera se quitó hasta tener un dato más
     // seguro de qué carreras ofrece cada universidad (Scorecard las deduce de los graduados de
     // años pasados: puede incluir carreras cerradas o no tener las nuevas). Queda para una mejora.
+    // Orden de las píldoras: lugar, SAT y presupuesto (no es el orden de los pasos).
     const respuestas: { paso: number; texto: string; quitar: (() => void) | null }[] = [
       { paso: 2, texto: lugar, quitar: lugarElegido ? () => elegirEstados([]) : null },
+      { paso: 4, texto: satRango ? textoRangoSAT(satRango) : 'Cualquier SAT', quitar: satRango ? () => setSatRango(null) : null },
       {
         paso: 3,
         texto: precioMaximo < PRECIO_MAXIMO_SLIDER ? `Hasta $${precioMaximo.toLocaleString('en-US')} al año`
           : masDeTope ? `Más de $${PRESUPUESTOS[PRESUPUESTOS.length - 1].toLocaleString('en-US')} al año` : 'Cualquier presupuesto',
         quitar: precioMaximo < PRECIO_MAXIMO_SLIDER || masDeTope ? () => { setPrecioMaximo(PRECIO_MAXIMO_SLIDER); setMasDeTope(false); } : null,
       },
-      { paso: 4, texto: satRango ? textoRangoSAT(satRango) : 'Cualquier SAT', quitar: satRango ? () => setSatRango(null) : null },
     ];
 
     // Lo que solo se cambia en "Más filtros" (lo demás ya está en los chips de arriba).
