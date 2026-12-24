@@ -1,6 +1,7 @@
 import type { Universidad } from '../types';
 import { formatDinero, formatPorcentaje } from '../utils/formatters';
 import type { Similar } from '../utils/similares';
+import { etiquetaControl } from '../utils/tipoControl';
 
 /** Diferencia de matrícula respecto de la universidad que se está viendo. */
 function diferencia(otra: number | null | undefined, base: number | null | undefined): { texto: string; clase: string } | null {
@@ -32,7 +33,7 @@ export function UniversidadesSimilares({ uni, similares, onSeleccionar }: {
               <li key={`${otra.INSTNM}|${otra.CITY}`}>
                 <button type="button" className="similar" onClick={() => onSeleccionar(otra)}>
                   <span className="similar-nombre">{otra.INSTNM}</span>
-                  <span className="similar-lugar">{otra.CITY}, {otra.STABBR} · {otra.CONTROL}</span>
+                  <span className="similar-lugar">{otra.CITY}, {otra.STABBR}{otra.CONTROL ? ` · ${etiquetaControl(otra.CONTROL)}` : ''}</span>
                   <span className="similar-datos numero">
                     <span>
                       Matrícula <strong>{formatDinero(otra.TUITIONFEE_OUT) ?? '—'}</strong>

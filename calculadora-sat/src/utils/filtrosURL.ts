@@ -13,6 +13,17 @@ import type { Nivel } from './nivelSAT';
 import type { TipoControl } from './tipoControl';
 import { CODIGO_ISLAS } from './estados';
 
+/**
+ * Opciones de "¿Piden el SAT?" (casillas, como el tipo de universidad), en el orden en que se
+ * muestran. Las tres marcadas = sin filtro: es lo que antes era "Todos".
+ */
+export type PoliticaSAT = 'requerido' | 'opcional' | 'no-considera';
+export const POLITICAS_SAT: PoliticaSAT[] = ['requerido', 'opcional', 'no-considera'];
+
+/** ¿Las casillas marcadas filtran algo? Con las tres (o ninguna) se ven todas. */
+export const politicaFiltra = (politicas: PoliticaSAT[]) =>
+  politicas.length > 0 && politicas.length < POLITICAS_SAT.length;
+
 /** Tope del deslizador de costo. En ese valor el filtro se considera inactivo. */
 export const PRECIO_MAXIMO_SLIDER = 100000;
 
@@ -30,7 +41,8 @@ export interface FiltrosURL {
   puntajeMath: number;
   puntajeLectura: number;
   puntajeSoloTotal: number;
-  exigirSAT: string;
+  /** Políticas de SAT marcadas en "¿Piden el SAT?". */
+  politicasSAT: PoliticaSAT[];
   /** Rango de SAT promedio de las universidades (desde, hasta); null = cualquiera. */
   satRango: [number, number] | null;
   /** Con un rango elegido, sumar también las que no publican SAT porque no lo piden. */
@@ -53,7 +65,7 @@ export const FILTROS_URL_VACIOS: FiltrosURL = {
   puntajeMath: 0,
   puntajeLectura: 0,
   puntajeSoloTotal: 0,
-  exigirSAT: 'todos',
+  politicasSAT: [...POLITICAS_SAT],
   satRango: null,
   satSinRequisito: false,
   niveles: [],
@@ -88,7 +100,6 @@ const URL_A_ORDEN = new Map(Object.entries(ORDEN_A_URL).map(([orden, token]) => 
 // Los enlaces viejos con ?orden=ranking abren el orden por defecto, que ahora es el ranking.
 URL_A_ORDEN.set('ranking', 'ninguno');
 
-const OPCIONES_POLITICA = ['requerido', 'opcional', 'no-considera', 'no-exige'];
 const TIPOS: TipoControl[] = ['publica', 'privada'];
 
 /** Número entero, o null si el texto no lo es. */
@@ -118,6 +129,17 @@ function listaDeTipos(valor: string | null): TipoControl[] {
     .filter((t): t is TipoControl => TIPOS.includes(t as TipoControl));
 }
 
+/**
+ * "requerido,opcional" → las políticas válidas, en su orden. Vacío o ilegible = las tres.
+ * Los enlaces viejos con ?pide=no-exige ("No lo exigen", que ya no existe) eran opcional + no considerado.
+ */
+function listaDePoliticas(valor: string | null): PoliticaSAT[] {
+  const tokens = (valor ?? '').split(',').map(t => t.trim())
+    .flatMap(t => (t === 'no-exige' ? ['opcional', 'no-considera'] : [t]));
+  const lista = POLITICAS_SAT.filter(p => tokens.includes(p));
+  return lista.length > 0 ? lista : [...POLITICAS_SAT];
+}
+
 /** "TX,ca" → ['TX', 'CA']: códigos de dos letras, sin repetidos. Ya no hay tope: como mucho los 52 del mapa. */
 function listaDeEstados(valor: string | null): string[] {
   if (!valor) return [];
@@ -140,7 +162,6 @@ export function leerFiltrosDeURL(search: string): FiltrosURL {
 
   const estado = (p.get('estado') ?? '').toUpperCase();
   const ciudad = (p.get('ciudad') ?? '').trim();
-  const politica = p.get('pide') ?? '';
   const orden = p.get('orden');
 
   // Con las dos secciones el total se calcula solo: el total escrito a mano no se usa.
@@ -169,7 +190,7 @@ export function leerFiltrosDeURL(search: string): FiltrosURL {
     puntajeMath: mate,
     puntajeLectura: lectura,
     puntajeSoloTotal: mate > 0 && lectura > 0 ? 0 : total,
-    exigirSAT: OPCIONES_POLITICA.includes(politica) ? politica : FILTROS_URL_VACIOS.exigirSAT,
+    politicasSAT: listaDePoliticas(p.get('pide')),
     satRango: satMin != null && satMax != null && satMin <= satMax ? [satMin, satMax] : null,
     satSinRequisito: p.get('satsin') === '1',
     // Los niveles solo tienen sentido con un puntaje: sin él ninguna universidad se puede
@@ -195,7 +216,7 @@ export function urlDeFiltros(f: FiltrosURL): string {
   if (f.puntajeMath > 0) p.set('mat', String(f.puntajeMath));
   if (f.puntajeLectura > 0) p.set('lec', String(f.puntajeLectura));
   if (f.puntajeSoloTotal > 0) p.set('sat', String(f.puntajeSoloTotal));
-  if (f.exigirSAT !== 'todos') p.set('pide', f.exigirSAT);
+  if (politicaFiltra(f.politicasSAT)) p.set('pide', f.politicasSAT.join(','));
   if (f.satRango) { p.set('satmin', String(f.satRango[0])); p.set('satmax', String(f.satRango[1])); }
   if (f.satRango && f.satSinRequisito) p.set('satsin', '1');
   if (f.niveles.length > 0) p.set('nivel', f.niveles.map(n => NIVEL_A_URL[n]).join(','));

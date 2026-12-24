@@ -24,12 +24,14 @@ import { CierreEduca } from './CierreEduca';
 import { DemografiaAdmision } from './DemografiaAdmision';
 import { CostosFinanciamiento } from './CostosFinanciamiento';
 import { SobreUniversidad, ContactoUniversidad } from './InfoUniversidad';
+import { CONTACTO } from './BarraEduca';
 import { VideosEduca } from './VideoUniversidad';
 import { EVENTO_VER_TOUR, VIDEOS_UNIVERSIDADES, tieneVideos } from '../data/videosUniversidades';
 import { FECHAS_POSTULACION } from '../data/fechasPostulacion';
 import { SalarioPorCarrera } from './SalarioPorCarrera';
 import { useSalariosCarreras } from '../utils/salariosCarreras';
 import { useALaVista } from '../utils/useDesplazamiento';
+import { etiquetaControl } from '../utils/tipoControl';
 
 interface Props {
   uni: Universidad;
@@ -262,7 +264,7 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
         <FotoUniversidad uni={uni} />
         <div className="in hero-contenido">
           <div className="marcas">
-            {uni.CONTROL && <span className={claseControl(uni.CONTROL)}>{uni.CONTROL}</span>}
+            {uni.CONTROL && <span className={claseControl(uni.CONTROL)}>{etiquetaControl(uni.CONTROL)}</span>}
             {uni.ADMCON7 === 'Requerido' && <span className="marca marca-sat">SAT obligatorio</span>}
             {soloCiudadanos(uni) && <MarcaSoloCiudadanos />}
           </div>
@@ -391,6 +393,16 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
             </div>
           )}
         </div>
+        {/* Al final de Admisión, el siguiente paso con Educa: es donde el estudiante ve qué piden
+            para entrar. Mismo bloque que "Calcula cuánto te costaría" en Costos y la misma página
+            de contacto que el cierre de la ficha. */}
+        <div className="bloque-sol">
+          <p>¿Quisieras tener más oportunidades de ingresar? <strong>Contáctanos.</strong></p>
+          <a className="boton-marino" href={CONTACTO} target="_blank" rel="noopener noreferrer">
+            Contacta a Educa College Prep
+            <span className="visualmente-oculto"> (se abre en otra pestaña)</span>
+          </a>
+        </div>
       </Banda>
 
       {/* COSTOS Y RETORNO: costos por perfil, salarios de egresados y la calculadora. */}
@@ -398,6 +410,34 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
         <div className="panel ficha-seccion">
           <CostosFinanciamiento uni={uni} />
         </div>
+        {/* La calculadora de precio neto es de la universidad (otra web): va justo debajo de los
+            costos, que es de lo que habla, en un panel blanco con botón secundario y la flecha de
+            "sale de la web". El amarillo queda para lo que lleva a Educa (como el bloque de
+            Admisión), para no confundir a dónde lleva cada botón. */}
+        {calculadora && (
+          <div className="bloque-externo">
+            <div className="bloque-externo-texto">
+              {/* Ícono de calculadora (trazos de Lucide, licencia ISC): el color del bloque está
+                  aquí y en el botón, no en el fondo, que es blanco como los paneles de al lado. */}
+              <span className="bloque-externo-icono" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="4" y="2" width="16" height="20" rx="2" />
+                  <path d="M8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01" />
+                </svg>
+              </span>
+              <p>El precio de lista no es lo que pagas. <strong>Calcula tu costo real con ayuda financiera.</strong></p>
+            </div>
+            <a className="boton-enlace boton-externo" href={calculadora} target="_blank" rel="noopener noreferrer">
+              Calcula cuánto te costaría
+              {/* Flecha "sale de la web" (Lucide arrow-up-right). */}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M7 7h10v10M7 17 17 7" />
+              </svg>
+              <span className="visualmente-oculto"> (web de la universidad, se abre en otra pestaña)</span>
+            </a>
+            <p className="bloque-externo-nota">{NOTA_CALCULADORA}</p>
+          </div>
+        )}
         {/* El de toda la universidad y, si College Scorecard lo publica (~1,800), el de cada
             carrera. Espera a que cargue el archivo por carrera para no saltar de forma. La key
             reinicia la búsqueda al pasar a otra universidad. */}
@@ -405,16 +445,6 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
           <div className="panel ficha-seccion">
             <h3 className="ficha-panel-titulo">Salarios de egresados</h3>
             <SalarioPorCarrera key={uni.UNITID} uni={uni} carreras={salariosCarreras} />
-          </div>
-        )}
-        {calculadora && (
-          <div className="bloque-sol">
-            <p>El precio de lista no es lo que pagas. <strong>Calcula tu costo real con ayuda financiera.</strong></p>
-            <a className="boton-marino" href={calculadora} target="_blank" rel="noopener noreferrer">
-              Calcula cuánto te costaría
-              <span className="visualmente-oculto"> (se abre en otra pestaña)</span>
-            </a>
-            <p className="bloque-sol-nota">{NOTA_CALCULADORA}</p>
           </div>
         )}
       </Banda>

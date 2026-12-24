@@ -11,6 +11,7 @@ import type { Nivel } from '../utils/nivelSAT';
 import { EtiquetaNivel } from './EtiquetaNivel';
 import { precargarFoto } from '../utils/fotos';
 import { ORDEN_SALARIO_CARRERA } from '../utils/filtrosURL';
+import { etiquetaControl } from '../utils/tipoControl';
 
 interface Props {
   universidadesFiltradas: Universidad[];
@@ -113,7 +114,7 @@ const FilaUniversidad = memo(function FilaUniversidad({
                 <span className="visualmente-oculto"> ({ayudaPuesto(ranking)})</span>
               </span>
             )}
-            {uni.CONTROL && <span className={claseControl(uni.CONTROL)}>{uni.CONTROL}</span>}
+            {uni.CONTROL && <span className={claseControl(uni.CONTROL)}>{etiquetaControl(uni.CONTROL)}</span>}
             {soloCiudadanos(uni) && <MarcaSoloCiudadanos />}
             {chipPoliticaSAT(uni.ADMCON7) && (
               <span className={`marca${uni.ADMCON7 === 'Requerido' ? ' marca-sat' : ''}`}>{chipPoliticaSAT(uni.ADMCON7)}</span>
