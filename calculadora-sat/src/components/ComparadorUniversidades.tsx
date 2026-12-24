@@ -553,18 +553,14 @@ export function ComparadorUniversidades({
               <div className="mi-lista-control-perfil">
                 <PreguntasPerfil perfil={perfil} setPerfil={setPerfil} />
               </div>
-              <label className="mi-lista-control mi-lista-orden">
-                <span className="mi-lista-control-etiqueta">Ordenar por</span>
-                <select value={orden} onChange={e => setOrden(e.target.value as Orden)}>
-                  {ORDENES.map(o => (
-                    <option key={o.id} value={o.id}>{o.texto}</option>
-                  ))}
-                </select>
-              </label>
             </div>
 
             {/* Comparar contra: una de la lista como referencia; cada celda dice cuánto más o menos
                 que ella. Reemplaza al "Mostrar solo diferencias", que con datos reales no ocultaba nada. */}
+            {/* Justo encima de la tabla: "Comparar contra" a la izquierda y el orden arriba a la
+                derecha, donde termina la tabla (pedido de Educa). En celular el orden sigue
+                escondido tras "Más filtros", como el perfil. */}
+            <div className="mi-lista-sobre-tabla">
             {n > 1 && (
               <div className="comparar-contra-control">
                 <span id="comparar-contra-titulo" className="mi-lista-control-etiqueta">Comparar contra</span>
@@ -583,6 +579,15 @@ export function ComparadorUniversidades({
                 </div>
               </div>
             )}
+              <label className={`mi-lista-control mi-lista-orden${verControles ? ' mi-lista-orden-abierto' : ''}`}>
+                <span className="mi-lista-control-etiqueta">Ordenar por</span>
+                <select value={orden} onChange={e => setOrden(e.target.value as Orden)}>
+                  {ORDENES.map(o => (
+                    <option key={o.id} value={o.id}>{o.texto}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
 
             {celular && vista && !vista.caben && (
               <p className="comparar-vista" aria-hidden="true">
