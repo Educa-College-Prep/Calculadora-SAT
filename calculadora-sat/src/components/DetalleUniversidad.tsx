@@ -24,6 +24,7 @@ import { CierreEduca } from './CierreEduca';
 import { DemografiaAdmision } from './DemografiaAdmision';
 import { CostosFinanciamiento } from './CostosFinanciamiento';
 import { SobreUniversidad, ContactoUniversidad } from './InfoUniversidad';
+import { CONTACTO } from './BarraEduca';
 import { VideosEduca } from './VideoUniversidad';
 import { EVENTO_VER_TOUR, VIDEOS_UNIVERSIDADES, tieneVideos } from '../data/videosUniversidades';
 import { FECHAS_POSTULACION } from '../data/fechasPostulacion';
@@ -390,6 +391,16 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
               )}
             </div>
           )}
+        </div>
+        {/* Al final de Admisión, el siguiente paso con Educa: es donde el estudiante ve qué piden
+            para entrar. Mismo bloque que "Calcula cuánto te costaría" en Costos y la misma página
+            de contacto que el cierre de la ficha. */}
+        <div className="bloque-sol">
+          <p>¿Quisieras tener más oportunidades de ingresar? <strong>Contáctanos.</strong></p>
+          <a className="boton-marino" href={CONTACTO} target="_blank" rel="noopener noreferrer">
+            Contacta a Educa College Prep
+            <span className="visualmente-oculto"> (se abre en otra pestaña)</span>
+          </a>
         </div>
       </Banda>
 
