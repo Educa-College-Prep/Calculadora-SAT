@@ -1109,7 +1109,8 @@ html { scroll-behavior: smooth; }
 .banda-titulo { margin: 0; font-size: clamp(26px, 3vw, 36px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
 .banda-subtitulo { margin: 6px 0 0; font-size: 17px; color: var(--muted); }
 .ficha .panel { background: var(--surface); border-color: var(--line); }
-.banda > .in > .panel + .panel, .banda > .in > .panel + .bloque-sol { margin-top: 20px; }
+.banda > .in > .panel + .panel, .banda > .in > .panel + .bloque-sol,
+.banda > .in > .panel + .bloque-externo, .banda > .in > .bloque-externo + .panel { margin-top: 20px; }
 
 /* Paneles lado a lado (Admisión): fondo gris claro dentro de la banda blanca. */
 .paneles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; align-items: start; }
@@ -1180,7 +1181,8 @@ html { scroll-behavior: smooth; }
 .fecha-mes { font-size: 12px; font-weight: 700; color: var(--sun); text-transform: uppercase; }
 .fecha-descripcion { display: block; font-size: 14px; color: var(--muted); }
 
-/* Bloque amarillo de la calculadora, al final de Costos. */
+/* Bloque amarillo: el siguiente paso con Educa (al final de Admisión). El amarillo se reserva
+   para lo que lleva a Educa; lo que sale a otra web va en .bloque-externo. */
 .bloque-sol {
   display: flex;
   flex-wrap: wrap;
@@ -1195,6 +1197,24 @@ html { scroll-behavior: smooth; }
 }
 .bloque-sol p { margin: 0; font-size: 17px; }
 .bloque-sol .bloque-sol-nota { flex-basis: 100%; font-size: 13px; opacity: 0.85; }
+
+/* Bloque gris: enlace a una web que no es de Educa (la calculadora de precio neto de la
+   universidad), debajo de los costos. Gris y con botón secundario para que no compita con el
+   amarillo de Educa; la flecha ↗ avisa que se sale de la web. */
+.bloque-externo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 20px;
+  padding: 20px 28px;
+  color: var(--grafito);
+  background: #e6e9f1;
+  border-radius: 18px;
+}
+.bloque-externo p { margin: 0; font-size: 16px; }
+.bloque-externo .bloque-externo-nota { flex-basis: 100%; font-size: 13px; color: var(--grafito-suave); }
 
 .foto-uni {
   position: absolute;
@@ -1805,8 +1825,8 @@ html { scroll-behavior: smooth; }
 
   /* Contacto: filas tocables y enlaces como botones a todo el ancho. */
   .contacto-enlaces .boton-enlace { justify-content: center; width: 100%; min-height: 48px; }
-  .bloque-sol { padding: 20px; }
-  .bloque-sol .boton-marino { width: 100%; }
+  .bloque-sol, .bloque-externo { padding: 20px; }
+  .bloque-sol .boton-marino, .bloque-externo .boton-enlace { width: 100%; justify-content: center; }
 }
 @media (max-width: 600px) {
   .esencial { padding: 14px 16px; }

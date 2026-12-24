@@ -409,6 +409,20 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
         <div className="panel ficha-seccion">
           <CostosFinanciamiento uni={uni} />
         </div>
+        {/* La calculadora de precio neto es de la universidad (otra web): va justo debajo de los
+            costos, que es de lo que habla, y en gris con botón secundario. El amarillo queda para
+            lo que lleva a Educa (como el bloque de Admisión), para no confundir a dónde lleva cada
+            botón. */}
+        {calculadora && (
+          <div className="bloque-externo">
+            <p>El precio de lista no es lo que pagas. <strong>Calcula tu costo real con ayuda financiera.</strong></p>
+            <a className="boton-enlace" href={calculadora} target="_blank" rel="noopener noreferrer">
+              Calcula cuánto te costaría <span aria-hidden="true">↗</span>
+              <span className="visualmente-oculto"> (web de la universidad, se abre en otra pestaña)</span>
+            </a>
+            <p className="bloque-externo-nota">{NOTA_CALCULADORA}</p>
+          </div>
+        )}
         {/* El de toda la universidad y, si College Scorecard lo publica (~1,800), el de cada
             carrera. Espera a que cargue el archivo por carrera para no saltar de forma. La key
             reinicia la búsqueda al pasar a otra universidad. */}
@@ -416,16 +430,6 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
           <div className="panel ficha-seccion">
             <h3 className="ficha-panel-titulo">Salarios de egresados</h3>
             <SalarioPorCarrera key={uni.UNITID} uni={uni} carreras={salariosCarreras} />
-          </div>
-        )}
-        {calculadora && (
-          <div className="bloque-sol">
-            <p>El precio de lista no es lo que pagas. <strong>Calcula tu costo real con ayuda financiera.</strong></p>
-            <a className="boton-marino" href={calculadora} target="_blank" rel="noopener noreferrer">
-              Calcula cuánto te costaría
-              <span className="visualmente-oculto"> (se abre en otra pestaña)</span>
-            </a>
-            <p className="bloque-sol-nota">{NOTA_CALCULADORA}</p>
           </div>
         )}
       </Banda>
