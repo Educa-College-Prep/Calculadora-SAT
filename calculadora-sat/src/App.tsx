@@ -20,7 +20,6 @@ import { PasoEnBurbuja } from './components/FlujoPasos';
 import { precargarListaFotos } from './utils/fotos';
 import { CARRERAS_COMUNES, TITULOS_PASOS } from './data/pasos';
 import { useArchivoCarreras, nombreCarrera } from './utils/salariosCarreras';
-import { resumirNombres } from './utils/formatters';
 import { DetalleUniversidad } from './components/DetalleUniversidad';
 import { ComparadorUniversidades } from './components/ComparadorUniversidades';
 import type { AvisoLista } from './components/ComparadorUniversidades';
@@ -634,8 +633,6 @@ export default function App() {
     () => [...new Set(carreras.map(c => CARRERAS_COMUNES.find(g => g.cips.includes(c))?.nombre ?? nombreCarrera(c, archivoCarreras)))],
     [carreras, archivoCarreras],
   );
-  /** "Biología o Psicología", o con muchas "Biología, Psicología, Enfermería y 8 más". */
-  const nombreCarrerasElegidas = useMemo(() => resumirNombres(listaCarrerasElegidas), [listaCarrerasElegidas]);
 
   const listaRef = useRef<HTMLDivElement>(null);
   // Al cambiar el lugar (desde la burbuja del mapa o "Más filtros"), la lista entra suave, sin
@@ -932,15 +929,18 @@ export default function App() {
     // Cada respuesta con lo que hace su "x": quitar ese filtro y volver a "cualquiera", como los
     // filtros de Airbnb. Las que ya están en "cualquiera" no llevan x (no hay nada que quitar).
     const lugarElegido = seleccionEstados.length > 0 || estadosExcluidos.length > 0;
-    const respuestas: { texto: string; quitar: (() => void) | null }[] = [
-      { texto: carreras.length ? nombreCarrerasElegidas : 'Cualquier carrera', quitar: carreras.length ? () => setCarreras([]) : null },
-      { texto: lugar, quitar: lugarElegido ? () => elegirEstados([]) : null },
+    // El paso 1 (carrera) ya no se muestra: el filtro de carrera se quitó hasta tener un dato más
+    // seguro de qué carreras ofrece cada universidad (Scorecard las deduce de los graduados de
+    // años pasados: puede incluir carreras cerradas o no tener las nuevas). Queda para una mejora.
+    const respuestas: { paso: number; texto: string; quitar: (() => void) | null }[] = [
+      { paso: 2, texto: lugar, quitar: lugarElegido ? () => elegirEstados([]) : null },
       {
+        paso: 3,
         texto: precioMaximo < PRECIO_MAXIMO_SLIDER ? `Hasta $${precioMaximo.toLocaleString('en-US')} al año`
           : masDeTope ? `Más de $${PRESUPUESTOS[PRESUPUESTOS.length - 1].toLocaleString('en-US')} al año` : 'Cualquier presupuesto',
         quitar: precioMaximo < PRECIO_MAXIMO_SLIDER || masDeTope ? () => { setPrecioMaximo(PRECIO_MAXIMO_SLIDER); setMasDeTope(false); } : null,
       },
-      { texto: satRango ? textoRangoSAT(satRango) : 'Cualquier SAT', quitar: satRango ? () => setSatRango(null) : null },
+      { paso: 4, texto: satRango ? textoRangoSAT(satRango) : 'Cualquier SAT', quitar: satRango ? () => setSatRango(null) : null },
     ];
 
     // Lo que solo se cambia en "Más filtros" (lo demás ya está en los chips de arriba).
@@ -958,12 +958,11 @@ export default function App() {
                   {universidadesFiltradas.length === 1 ? 'universidad encaja' : 'universidades encajan'} contigo
                 </h1>
                 <div className="resultados-respuestas">
-                  <span className="resultados-respuestas-etiqueta">Lo que nos contaste:</span>
                   {/* Tocar el texto lleva a su paso para cambiarlo; la x lo quita sin salir de aquí. */}
-                  {respuestas.map(({ texto, quitar }, i) => (
-                    <span key={TITULOS_PASOS[i]} className={`resultados-respuesta${quitar ? ' resultados-respuesta-activa' : ''}`}>
-                      <button type="button" className="resultados-respuesta-editar" onClick={() => editarPaso(i + 1)}
-                        aria-label={`Cambiar ${TITULOS_PASOS[i]}: ${texto}`}>
+                  {respuestas.map(({ paso, texto, quitar }) => (
+                    <span key={TITULOS_PASOS[paso - 1]} className={`resultados-respuesta${quitar ? ' resultados-respuesta-activa' : ''}`}>
+                      <button type="button" className="resultados-respuesta-editar" onClick={() => editarPaso(paso)}
+                        aria-label={`Cambiar ${TITULOS_PASOS[paso - 1]}: ${texto}`}>
                         <span className="resultados-respuesta-texto">{texto}</span>
                         {!quitar && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>}
                       </button>
