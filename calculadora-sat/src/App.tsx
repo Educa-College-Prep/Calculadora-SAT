@@ -932,13 +932,12 @@ export default function App() {
     // El paso 1 (carrera) ya no se muestra: el filtro de carrera se quitó hasta tener un dato más
     // seguro de qué carreras ofrece cada universidad (Scorecard las deduce de los graduados de
     // años pasados: puede incluir carreras cerradas o no tener las nuevas). Queda para una mejora.
-    // Orden de las píldoras: lugar, SAT y presupuesto (no es el orden de los pasos).
+    // Orden de las píldoras: lugar, SAT, presupuesto y cómo postula (no es el orden de los pasos).
     // Cómo postula (paso 5, solo en burbuja): no es un filtro que se quite, es quién es; sin x.
     const textoPerfil = esInternacional(perfil) ? 'Internacional'
       : perfil.viveEnEEUU && perfil.estado ? `Residente de ${NOMBRES_ESTADOS[perfil.estado] ?? perfil.estado}`
       : 'Ciudadanía o green card';
     const respuestas: { paso: number; texto: string; quitar: (() => void) | null }[] = [
-      { paso: 5, texto: textoPerfil, quitar: null },
       { paso: 2, texto: lugar, quitar: lugarElegido ? () => elegirEstados([]) : null },
       { paso: 4, texto: satRango ? textoRangoSAT(satRango) : 'Cualquier SAT', quitar: satRango ? () => setSatRango(null) : null },
       {
@@ -947,6 +946,7 @@ export default function App() {
           : masDeTope ? `Más de $${PRESUPUESTOS[PRESUPUESTOS.length - 1].toLocaleString('en-US')} al año` : 'Cualquier presupuesto',
         quitar: precioMaximo < PRECIO_MAXIMO_SLIDER || masDeTope ? () => { setPrecioMaximo(PRECIO_MAXIMO_SLIDER); setMasDeTope(false); } : null,
       },
+      { paso: 5, texto: textoPerfil, quitar: null },
     ];
 
     // Lo que solo se cambia en "Más filtros" (lo demás ya está en los chips de arriba).
