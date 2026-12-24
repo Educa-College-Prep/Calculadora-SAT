@@ -410,14 +410,28 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
           <CostosFinanciamiento uni={uni} />
         </div>
         {/* La calculadora de precio neto es de la universidad (otra web): va justo debajo de los
-            costos, que es de lo que habla, y en gris con botón secundario. El amarillo queda para
-            lo que lleva a Educa (como el bloque de Admisión), para no confundir a dónde lleva cada
-            botón. */}
+            costos, que es de lo que habla, en un panel blanco con botón secundario y la flecha de
+            "sale de la web". El amarillo queda para lo que lleva a Educa (como el bloque de
+            Admisión), para no confundir a dónde lleva cada botón. */}
         {calculadora && (
           <div className="bloque-externo">
-            <p>El precio de lista no es lo que pagas. <strong>Calcula tu costo real con ayuda financiera.</strong></p>
-            <a className="boton-enlace" href={calculadora} target="_blank" rel="noopener noreferrer">
-              Calcula cuánto te costaría <span aria-hidden="true">↗</span>
+            <div className="bloque-externo-texto">
+              {/* Ícono de calculadora (trazos de Lucide, licencia ISC): el color del bloque está
+                  aquí y en el botón, no en el fondo, que es blanco como los paneles de al lado. */}
+              <span className="bloque-externo-icono" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="4" y="2" width="16" height="20" rx="2" />
+                  <path d="M8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01" />
+                </svg>
+              </span>
+              <p>El precio de lista no es lo que pagas. <strong>Calcula tu costo real con ayuda financiera.</strong></p>
+            </div>
+            <a className="boton-enlace boton-externo" href={calculadora} target="_blank" rel="noopener noreferrer">
+              Calcula cuánto te costaría
+              {/* Flecha "sale de la web" (Lucide arrow-up-right). */}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M7 7h10v10M7 17 17 7" />
+              </svg>
               <span className="visualmente-oculto"> (web de la universidad, se abre en otra pestaña)</span>
             </a>
             <p className="bloque-externo-nota">{NOTA_CALCULADORA}</p>

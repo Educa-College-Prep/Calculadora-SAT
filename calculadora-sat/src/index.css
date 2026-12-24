@@ -1198,23 +1198,41 @@ html { scroll-behavior: smooth; }
 .bloque-sol p { margin: 0; font-size: 17px; }
 .bloque-sol .bloque-sol-nota { flex-basis: 100%; font-size: 13px; opacity: 0.85; }
 
-/* Bloque gris: enlace a una web que no es de Educa (la calculadora de precio neto de la
-   universidad), debajo de los costos. Gris y con botón secundario para que no compita con el
-   amarillo de Educa; la flecha ↗ avisa que se sale de la web. */
+/* Bloque de enlace a una web que no es de Educa (la calculadora de precio neto de la
+   universidad), debajo de los costos. Panel blanco como sus vecinos (plano, sin sombra): el
+   color está en el ícono (azul Educa sobre azul suave) y en el botón con borde azul, para que
+   se vea activo sin competir con el amarillo de Educa. */
 .bloque-externo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 24px;
+  gap: 14px 24px;
   margin-top: 20px;
-  padding: 20px 28px;
+  padding: 22px 28px;
   color: var(--grafito);
-  background: #e6e9f1;
-  border-radius: 18px;
+  background: var(--hoja);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
 }
-.bloque-externo p { margin: 0; font-size: 16px; }
-.bloque-externo .bloque-externo-nota { flex-basis: 100%; font-size: 13px; color: var(--grafito-suave); }
+.bloque-externo-texto { display: flex; align-items: center; gap: 16px; flex: 1 1 340px; }
+.bloque-externo-texto p { margin: 0; font-size: 16px; text-wrap: pretty; }
+.bloque-externo-icono {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--tinta);
+  background: var(--tinta-fondo);
+  border-radius: 999px;
+}
+.bloque-externo .bloque-externo-nota { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--grafito-suave); }
+/* Botón secundario con borde azul (no gris) para que se lea como acción; al pasar, se rellena
+   de azul suave. La flecha va dibujada, con el mismo trazo que los íconos de la ficha. */
+.boton-externo { gap: 8px; min-height: 44px; padding: 10px 20px; border-color: var(--tinta); font-weight: 700; }
+.boton-externo:hover { background: var(--tinta-fondo); }
+.boton-externo svg { flex: none; }
 
 .foto-uni {
   position: absolute;
@@ -1827,6 +1845,7 @@ html { scroll-behavior: smooth; }
   .contacto-enlaces .boton-enlace { justify-content: center; width: 100%; min-height: 48px; }
   .bloque-sol, .bloque-externo { padding: 20px; }
   .bloque-sol .boton-marino, .bloque-externo .boton-enlace { width: 100%; justify-content: center; }
+  .bloque-externo-texto { align-items: flex-start; }
 }
 @media (max-width: 600px) {
   .esencial { padding: 14px 16px; }

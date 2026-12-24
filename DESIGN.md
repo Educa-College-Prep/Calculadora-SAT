@@ -123,6 +123,11 @@ components:
     textColor: "{colors.marino}"
     rounded: "{rounded.panel}"
     padding: "24px 28px"
+  bloque-externo:
+    backgroundColor: "{colors.blanco}"
+    textColor: "{colors.tinta-noche}"
+    rounded: "{rounded.panel}"
+    padding: "22px 28px"
   campo:
     backgroundColor: "{colors.blanco}"
     textColor: "{colors.tinta-noche}"
@@ -160,7 +165,7 @@ Azul marino y azul Educa como estructura, amarillo sol como única chispa de acc
 - **Azul Educa suave** (#e8ecf8): rellenos de lo seleccionado y el hover del botón guardado.
 
 ### Secondary
-- **Sol** (#ffd23f): la acción principal ("▶ Ver campus tour"), el bloque de la calculadora, el foco sobre fondos oscuros, el mes en el bloque de fecha y el anillo decorativo de la banda de marca (al 8%).
+- **Sol** (#ffd23f): la acción principal ("▶ Ver campus tour"), el bloque de contacto con Educa al final de Admisión, el foco sobre fondos oscuros, el mes en el bloque de fecha y el anillo decorativo de la banda de marca (al 8%).
 - **Violeta atardecer** (#4a3a86): solo como final del degradado de la banda de marca (marino → #2b2a78 → violeta, a 135°).
 
 ### Tertiary
@@ -176,7 +181,7 @@ Azul marino y azul Educa como estructura, amarillo sol como única chispa de acc
 - **Línea** (#d9deea): bordes y divisores.
 
 ### Named Rules
-**The Un Solo Sol Rule.** El amarillo sol marca una sola acción principal por pantalla (el campus tour en el hero, la calculadora en Costos). Nunca dos amarillos compitiendo en la misma vista: por eso "En Mi lista" guardado va en blanco con texto marino, no en amarillo.
+**The Un Solo Sol Rule.** El amarillo sol marca una sola acción principal por pantalla (el campus tour en el hero, el contacto con Educa en Admisión). El amarillo es de Educa: lo que lleva a otra web (como la calculadora de precio neto de la universidad) nunca va en amarillo. Nunca dos amarillos compitiendo en la misma vista: por eso "En Mi lista" guardado va en blanco con texto marino, no en amarillo.
 
 **The Color Con Significado Rule.** Azul = pública, verde = privada, oro/plata/bronce = ranking. El color nunca es la única señal: el texto ("Pública", "#16") siempre está visible.
 
@@ -243,7 +248,8 @@ Seguros y cercanos: ovalados, con peso tipográfico alto y altura táctil (44px)
 ### Cards / Containers
 - **Casillas del resumen:** cinco celdas blancas separadas por rayas de 1.5px, dentro de un borde azul Educa de 1.5px, radio 20px y la sombra azul larga.
 - **Panel:** fondo niebla dentro de banda blanca (o blanco dentro de banda gris), borde línea, radio 18px, padding 24px.
-- **Bloque sol:** fondo sol, texto marino, radio 18px, padding 24px 28px; cierra la sección de costos con la calculadora.
+- **Bloque sol:** fondo sol, texto marino, radio 18px, padding 24px 28px; cierra la sección de Admisión con "¿Quisieras tener más oportunidades de ingresar? Contáctanos" y el botón marino a la página de contacto de Educa.
+- **Bloque externo:** para enlaces a webs que no son de Educa (la calculadora de precio neto de la universidad, justo debajo de "Lo que cuesta al año"). Panel blanco con borde línea y radio 18px, sin sombra; ícono en círculo azul Educa suave con trazo azul Educa a la izquierda del texto; botón con borde azul Educa, texto azul Educa 700 y la flecha "sale de la web" dibujada (Lucide arrow-up-right), que al pasar se rellena de azul suave. En celular el botón va a todo el ancho.
 
 ### Inputs / Fields
 - **Style:** fondo blanco, borde de 1.5px línea, radio 8px, alto mínimo 42px.
