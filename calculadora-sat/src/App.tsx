@@ -32,7 +32,7 @@ import { EVENTO_INICIO, EVENTO_MI_LISTA, EVENTO_VISTA, ID_BUSCADOR_BARRA } from 
 import { createPortal } from 'react-dom';
 import { PRESUPUESTOS } from './data/pasos';
 
-/** Opción del filtro "¿Piden el SAT?" → valor de ADMCON7 (política de puntajes de IPEDS). */
+/** Opción del filtro "Política del SAT" → valor de ADMCON7 (política de puntajes de IPEDS). */
 const POLITICA_SAT: Record<PoliticaSAT, string> = {
   requerido: 'Requerido',
   opcional: 'Considerado pero no requerido',
@@ -126,7 +126,7 @@ export default function App() {
   /** Total escrito directamente, para quien no recuerda sus dos secciones (0 = vacío). */
   const [puntajeSoloTotal, setPuntajeSoloTotal] = useState<number>(inicial.puntajeSoloTotal);
 
-  /** "¿Piden el SAT?": políticas marcadas (las tres = todas). */
+  /** "Política del SAT": políticas marcadas (las tres = todas). */
   const [politicasSAT, setPoliticasSAT] = useState<PoliticaSAT[]>(inicial.politicasSAT);
   /** "Tus posibilidades de entrar": niveles marcados (vacío = todos); solo con puntaje SAT. */
   const [nivelesSAT, setNivelesSAT] = useState<Nivel[]>(inicial.niveles);
@@ -358,7 +358,7 @@ export default function App() {
     // El mapa nacional usa todas las que pasan los filtros MENOS estado/ciudad;
     // si no, al elegir un estado los demás quedan sin datos y no se pueden clickear.
     const sinUbicacion: Universidad[] = [];
-    // Las que pasan todos los filtros menos "¿Piden el SAT?": con ellas se cuenta cuántas
+    // Las que pasan todos los filtros menos "Política del SAT": con ellas se cuenta cuántas
     // quedarían con cada opción de ese filtro, antes de elegirla.
     const sinFiltroPolitica: Universidad[] = [];
     // Las que piden bastante más que el puntaje: no entran en los resultados, pero pasan por los
@@ -432,7 +432,7 @@ export default function App() {
       return !porEncima;
     });
 
-    // Cuántas quedarían con cada opción de "¿Piden el SAT?" (con los niveles marcados, si hay).
+    // Cuántas quedarían con cada opción de "Política del SAT" (con los niveles marcados, si hay).
     const contarPolitica = (lista: Universidad[]): Record<string, number> => {
       const conteo: Record<string, number> = {};
       for (const [opcion, valor] of Object.entries(POLITICA_SAT)) {
@@ -500,7 +500,7 @@ export default function App() {
     [satRango != null, 'rango de SAT'],
     [estadoSeleccionado !== 'todos' || estadosVarios.length > 0 || estadosExcluidos.length > 0, 'estado'],
     [carreras.length > 0, 'carrera'],
-    [politicaFiltra(politicasSAT), '¿piden el SAT?'],
+    [politicaFiltra(politicasSAT), 'política del SAT'],
     // Marcar los tres tipos equivale a no filtrar.
     [tiposUniversidad.length === 1, 'tipo de universidad'],
     [precioMaximo < PRECIO_MAXIMO_SLIDER, 'costo máximo'],
@@ -945,7 +945,7 @@ export default function App() {
 
     // Lo que solo se cambia en "Más filtros" (lo demás ya está en los chips de arriba).
     const extrasActivos = filtrosActivos.filter(f =>
-      f === '¿piden el SAT?' || f === 'tipo de universidad').length;
+      f === 'política del SAT' || f === 'tipo de universidad').length;
 
     return (
       <>

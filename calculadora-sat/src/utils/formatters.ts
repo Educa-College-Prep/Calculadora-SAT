@@ -7,7 +7,7 @@ export const formatPorcentaje = (valor: number | null | undefined): string | nul
   valor != null ? `${(valor * 100).toFixed(1)}%` : null;
 
 /**
- * Política del SAT (ADMCON7) con las mismas palabras del filtro "¿Piden el SAT?", para que la
+ * Política del SAT (ADMCON7) con las mismas palabras del filtro "Política del SAT", para que la
  * lista, la ficha y Mi lista digan lo mismo. null si no se sabe.
  */
 export const formatPoliticaSAT = (politica: string | null | undefined): string | null => {

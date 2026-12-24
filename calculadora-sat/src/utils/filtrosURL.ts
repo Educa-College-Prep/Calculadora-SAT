@@ -14,7 +14,7 @@ import type { TipoControl } from './tipoControl';
 import { CODIGO_ISLAS } from './estados';
 
 /**
- * Opciones de "¿Piden el SAT?" (casillas, como el tipo de universidad), en el orden en que se
+ * Opciones de "Política del SAT" (casillas, como el tipo de universidad), en el orden en que se
  * muestran. Las tres marcadas = sin filtro: es lo que antes era "Todos".
  */
 export type PoliticaSAT = 'requerido' | 'opcional' | 'no-considera';
@@ -41,7 +41,7 @@ export interface FiltrosURL {
   puntajeMath: number;
   puntajeLectura: number;
   puntajeSoloTotal: number;
-  /** Políticas de SAT marcadas en "¿Piden el SAT?". */
+  /** Políticas de SAT marcadas en "Política del SAT". */
   politicasSAT: PoliticaSAT[];
   /** Rango de SAT promedio de las universidades (desde, hasta); null = cualquiera. */
   satRango: [number, number] | null;

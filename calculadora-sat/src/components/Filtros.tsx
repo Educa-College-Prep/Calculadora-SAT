@@ -6,7 +6,7 @@ import type { TipoControl } from '../utils/tipoControl';
 import { POLITICAS_SAT } from '../utils/filtrosURL';
 import type { PoliticaSAT } from '../utils/filtrosURL';
 
-/** Casillas de "¿Piden el SAT?". Ya no hay "Todos" (= las tres marcadas) ni "No lo exigen" (= Opcional + No considerado). */
+/** Casillas de "Política del SAT". Ya no hay "Todos" (= las tres marcadas) ni "No lo exigen" (= Opcional + No considerado). */
 const TEXTO_POLITICA: Record<PoliticaSAT, string> = {
   requerido: 'Obligatorio',
   opcional: 'Opcional',
@@ -55,7 +55,7 @@ interface Props {
   /** Nombres de los filtros activos; el botón "Limpiar" muestra cuántos son y cuáles. */
   filtrosActivos: readonly string[];
   onLimpiar: () => void;
-  /** Cuántos resultados quedarían con cada opción de "¿Piden el SAT?", con los demás filtros aplicados. */
+  /** Cuántos resultados quedarían con cada opción de "Política del SAT", con los demás filtros aplicados. */
   conteoPolitica: Record<string, number>;
   /** En celular el mapa va en una capa aparte: esto la abre. undefined en pantallas anchas. */
   onAbrirMapa?: () => void;
@@ -177,7 +177,7 @@ function TiposUniversidad({ tipos, setTipos }: { tipos: TipoControl[]; setTipos:
 }
 
 /**
- * "¿Piden el SAT?" con casillas, como el tipo de universidad: se combinan libremente. Por
+ * "Política del SAT" con casillas, como el tipo de universidad: se combinan libremente. Por
  * defecto van las tres marcadas (se ven todas). Cada una dice cuántas universidades tiene.
  */
 function PoliticasSAT({ politicas, setPoliticas, conteo }: {
@@ -542,7 +542,7 @@ export function Filtros({
       </button>
 
       {/* POLÍTICA SAT: junto al puntaje, porque es lo siguiente que se pregunta quien da el SAT. */}
-      <Seccion titulo="¿Piden el SAT?" ayuda={glosarioCampos.ADMCON7}>
+      <Seccion titulo="Política del SAT" ayuda={glosarioCampos.ADMCON7}>
         <PoliticasSAT politicas={politicasSAT} setPoliticas={setPoliticasSAT} conteo={conteoPolitica} />
       </Seccion>
 
