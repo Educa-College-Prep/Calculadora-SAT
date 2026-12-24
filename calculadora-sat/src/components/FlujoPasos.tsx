@@ -5,20 +5,18 @@ import type { ArchivoSalarios } from '../utils/salariosCarreras';
 import { nombreCarrera } from '../utils/salariosCarreras';
 import { resumirNombres } from '../utils/formatters';
 import { usePerfil, esInternacional } from '../utils/perfil';
-import { soloCiudadanos } from '../data/soloCiudadanos';
 import { PreguntasPerfil } from './PreguntasPerfil';
 import { SINONIMOS_CARRERAS } from '../data/carrerasEspanol';
 import { NOMBRES_ESTADOS, OTRAS_ISLAS } from '../utils/estados';
 import { PRECIO_MAXIMO_SLIDER } from '../utils/filtrosURL';
 import { MapaCuadritos } from './MapaCuadritos';
-import { CARRERAS_COMUNES, PRESUPUESTOS, TITULOS_PASOS } from '../data/pasos';
+import { CARRERAS_COMUNES, TITULOS_PASOS } from '../data/pasos';
 import { FichaEstado } from './FichaEstado';
 import { TextoFuentes } from './AvisoFuentes';
 import { InfoTooltip } from './InfoTooltip';
 import { noPideSAT, satPromedio } from '../utils/nivelSAT';
 
 const minusculasSinTildes = (texto: string) => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const dinero = (n: number) => `$${n.toLocaleString('en-US')}`;
 
 /** Una salida cuando quedan pocas: qué respuesta cambiar y cuántas encajarían (ver App). */
 export interface Sugerencia {
@@ -236,13 +234,13 @@ function ContenidoPaso(p: PropsContenido) {
           conteo={p.conteoEstados} universidades={p.universidades} />
       )}
       {p.paso === 3 && (
-        <PasoPresupuesto precio={p.precio} setPrecio={p.setPrecio} masDeTope={p.masDeTope} setMasDeTope={p.setMasDeTope}
-          universidades={p.universidades} />
+        <PasoPresupuesto precio={p.precio} setPrecio={p.setPrecio} setMasDeTope={p.setMasDeTope} />
       )}
       {p.paso === 4 && (
         <PasoSAT satRango={p.satRango} setSatRango={p.setSatRango} universidades={p.universidades}
           satSinRequisito={p.satSinRequisito} setSatSinRequisito={p.setSatSinRequisito} />
       )}
+      {p.paso === 5 && <PasoPerfil />}
     </>
   );
 }
@@ -257,7 +255,7 @@ function ContenidoPaso(p: PropsContenido) {
 export function PasoEnBurbuja(props: PropsContenido & { encajan: number; onCerrar: () => void }) {
   const { paso, encajan, onCerrar, universidades } = props;
   /** El nombre corto de cada paso, para la cabecera de la burbuja. */
-  const NOMBRES_PASO_BURBUJA = ['Carrera', 'Dónde', 'Presupuesto', 'SAT promedio'];
+  const NOMBRES_PASO_BURBUJA = ['Carrera', 'Dónde', 'Presupuesto', 'SAT promedio', 'Postulas como'];
   const encajanAnimado = useNumeroAnimado(encajan);
 
   // Al abrir, el foco va a la pregunta (el lector de pantalla la anuncia); al cerrar, se devuelve
@@ -515,46 +513,34 @@ function PasoDonde({ estados, setEstados, excluidos, setExcluidos, conteo, unive
 
 /* ---------------------------------------------------------------- Paso 3 */
 
-function PasoPresupuesto({ precio, setPrecio, masDeTope, setMasDeTope, universidades }: {
-  precio: number; setPrecio: (p: number) => void; masDeTope: boolean; setMasDeTope: (v: boolean) => void; universidades: Universidad[];
+function PasoPresupuesto({ precio, setPrecio, setMasDeTope }: {
+  precio: number; setPrecio: (p: number) => void; setMasDeTope: (v: boolean) => void;
 }) {
-  // Quién es: cambia el costo de las públicas de su estado (ya viene en COSTO_ANUAL, desde App) y,
-  // sin ciudadanía, quita las academias militares. Se pregunta aquí porque es donde cambia el precio.
-  const [perfil, setPerfil] = usePerfil();
-  const ocultar = esInternacional(perfil);
-  const entran = useMemo(() => PRESUPUESTOS.map(p => universidades.filter(u =>
-    u.COSTO_ANUAL != null && u.COSTO_ANUAL <= p && !(ocultar && soloCiudadanos(u))).length), [universidades, ocultar]);
-  // La más cara, para el detalle de "Más de $80,000": así se ve que el tope real es más alto.
-  const masCara = useMemo(() => Math.max(0, ...universidades.map(u => u.COSTO_ANUAL ?? 0)), [universidades]);
-  const tope = PRESUPUESTOS[PRESUPUESTOS.length - 1];
+  // Un deslizador, como "Costo máximo al año" de Más filtros (antes eran cajas de montos fijos).
+  // Al tope dice "Sin límite": se ven todas. Quién es el estudiante (internacional o residente)
+  // ya no se pregunta aquí: tiene su propia píldora en los resultados (paso 5).
+  const [perfil] = usePerfil();
   const pagaMatriculaDelEstado = !esInternacional(perfil) && perfil.viveEnEEUU && perfil.estado != null;
   const sinTope = precio >= PRECIO_MAXIMO_SLIDER;
-  const elegir = (p: number, mas = false) => { setPrecio(p); setMasDeTope(mas); };
   return (
     <section className="flujo-tarjeta" aria-labelledby="paso-titulo">
       <h1 id="paso-titulo" className="flujo-titulo" tabIndex={-1}>¿Cuánto podría pagar tu familia al año?</h1>
       <p className="flujo-subtitulo">Sin presión: lo puedes cambiar cuando quieras.</p>
-      {/* Antes de los montos: de esto depende cuánto cuesta cada una para ti. */}
-      <div className="flujo-perfil">
-        <PreguntasPerfil perfil={perfil} setPerfil={setPerfil} />
-      </div>
-      <div className="flujo-presupuestos">
-        {PRESUPUESTOS.map((p, i) => (
-          <button key={p} type="button" className="flujo-caja" aria-pressed={precio === p} onClick={() => elegir(p)}>
-            <span className="flujo-caja-titulo">Hasta {dinero(p)}</span>
-            <span className="flujo-caja-detalle">{entran[i].toLocaleString('en-US')} entran</span>
-          </button>
-        ))}
-        {/* Sin esta opción, "Hasta $80,000" parecía el máximo y dejaba fuera a ~170 (MIT, Harvard,
-            Chicago…). Muestra todas, como "Aún no sé", pero cuenta como respuesta. */}
-        <button type="button" className="flujo-caja" aria-pressed={sinTope && masDeTope} onClick={() => elegir(PRECIO_MAXIMO_SLIDER, true)}>
-          <span className="flujo-caja-titulo">Más de {dinero(tope)}</span>
-          <span className="flujo-caja-detalle">Entran todas (la más cara, ~{dinero(Math.round(masCara / 1000) * 1000)})</span>
-        </button>
-        <button type="button" className="flujo-caja" aria-pressed={sinTope && !masDeTope} onClick={() => elegir(PRECIO_MAXIMO_SLIDER)}>
-          <span className="flujo-caja-titulo">Aún no sé</span>
-          <span className="flujo-caja-detalle">Te mostramos todas</span>
-        </button>
+      <div className="flujo-deslizador-precio">
+        <p className="precio-valor numero">
+          {sinTope ? 'Sin límite' : <>Hasta <strong>${precio.toLocaleString('en-US')}</strong> USD al año</>}
+        </p>
+        <input
+          type="range" min="5000" max={PRECIO_MAXIMO_SLIDER} step="1000" value={precio}
+          onChange={e => { setPrecio(Number(e.target.value)); setMasDeTope(false); }}
+          className="deslizador"
+          aria-label="Costo máximo al año en dólares"
+          aria-valuetext={sinTope ? 'Sin límite' : `${precio} dólares`}
+        />
+        <div className="deslizador-escala numero" aria-hidden="true">
+          <span>$5k</span>
+          <span>$100k o más</span>
+        </div>
       </div>
       <p className="flujo-nota">
         Costo al año = matrícula + costo de vida, antes de becas (College Scorecard).{' '}
@@ -562,6 +548,31 @@ function PasoPresupuesto({ precio, setPrecio, masDeTope, setMasDeTope, universid
           ? `En las públicas de ${NOMBRES_ESTADOS[perfil.estado!] ?? perfil.estado} usamos la matrícula del estado; en las demás, la de fuera del estado.`
           : 'En las públicas usamos la matrícula de fuera del estado, la que pagas si no vives en ese estado.'}
         {' '}Las que no lo publican se quedan, al final.
+      </p>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- Paso 5 (solo en burbuja) */
+
+/**
+ * Cómo postula: como internacional o con ciudadanía o green card (y, si vive en EE. UU., en qué
+ * estado). Antes iba dentro del presupuesto; ahora es una píldora propia de los resultados porque
+ * no solo cambia el precio (matrícula del estado en sus públicas) sino también qué se ve
+ * (sin ciudadanía se ocultan las academias militares).
+ */
+function PasoPerfil() {
+  const [perfil, setPerfil] = usePerfil();
+  return (
+    <section className="flujo-tarjeta" aria-labelledby="paso-titulo">
+      <h1 id="paso-titulo" className="flujo-titulo" tabIndex={-1}>¿Postulas como internacional o como residente?</h1>
+      <p className="flujo-subtitulo">Cambia la matrícula de las universidades públicas y cuáles puedes ver.</p>
+      <div className="flujo-perfil">
+        <PreguntasPerfil perfil={perfil} setPerfil={setPerfil} />
+      </div>
+      <p className="flujo-nota">
+        Las públicas cobran menos a quien vive en su estado (con ciudadanía o green card). A un estudiante
+        internacional le cobran la matrícula de fuera del estado. Las academias militares solo admiten ciudadanos.
       </p>
     </section>
   );

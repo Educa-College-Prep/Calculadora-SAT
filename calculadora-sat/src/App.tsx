@@ -933,7 +933,12 @@ export default function App() {
     // seguro de qué carreras ofrece cada universidad (Scorecard las deduce de los graduados de
     // años pasados: puede incluir carreras cerradas o no tener las nuevas). Queda para una mejora.
     // Orden de las píldoras: lugar, SAT y presupuesto (no es el orden de los pasos).
+    // Cómo postula (paso 5, solo en burbuja): no es un filtro que se quite, es quién es; sin x.
+    const textoPerfil = esInternacional(perfil) ? 'Internacional'
+      : perfil.viveEnEEUU && perfil.estado ? `Residente de ${NOMBRES_ESTADOS[perfil.estado] ?? perfil.estado}`
+      : 'Ciudadanía o green card';
     const respuestas: { paso: number; texto: string; quitar: (() => void) | null }[] = [
+      { paso: 5, texto: textoPerfil, quitar: null },
       { paso: 2, texto: lugar, quitar: lugarElegido ? () => elegirEstados([]) : null },
       { paso: 4, texto: satRango ? textoRangoSAT(satRango) : 'Cualquier SAT', quitar: satRango ? () => setSatRango(null) : null },
       {
@@ -961,9 +966,9 @@ export default function App() {
                 <div className="resultados-respuestas">
                   {/* Tocar el texto lleva a su paso para cambiarlo; la x lo quita sin salir de aquí. */}
                   {respuestas.map(({ paso, texto, quitar }) => (
-                    <span key={TITULOS_PASOS[paso - 1]} className={`resultados-respuesta${quitar ? ' resultados-respuesta-activa' : ''}`}>
+                    <span key={paso} className={`resultados-respuesta${quitar ? ' resultados-respuesta-activa' : ''}`}>
                       <button type="button" className="resultados-respuesta-editar" onClick={() => editarPaso(paso)}
-                        aria-label={`Cambiar ${TITULOS_PASOS[paso - 1]}: ${texto}`}>
+                        aria-label={`Cambiar ${TITULOS_PASOS[paso - 1] ?? 'cómo postulas'}: ${texto}`}>
                         <span className="resultados-respuesta-texto">{texto}</span>
                         {!quitar && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>}
                       </button>
@@ -1041,7 +1046,7 @@ export default function App() {
                         nombreCompleto: listaCarrerasElegidas.join(', '),
                         salario: salarioCarrera,
                       } : null}
-                  ocultasPorCiudadania={ocultasPorCiudadania} onCambiarPerfil={() => editarPaso(3)}
+                  ocultasPorCiudadania={ocultasPorCiudadania} onCambiarPerfil={() => editarPaso(5)}
                 />
                 </div>
               </main>
