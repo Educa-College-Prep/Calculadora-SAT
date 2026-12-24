@@ -8,10 +8,6 @@
       },
       "testimonios": [
         {
-          "id": "3ekFicat0aY",
-          "titulo": "Camino a Babson College | Passion project, pre-college y ensayos personales | Brisa"
-        },
-        {
           "id": "JmHYi4ivv-U",
           "titulo": "Una estrategia personalizada para subir tu puntaje | SAT Prep | Brisa"
         },
@@ -138,15 +134,6 @@
         {
           "id": "tZmVvB8G_Dk",
           "titulo": "Cómo estudiar Negocios en Estados Unidos | Drexel University | Admission Counseling"
-        }
-      ]
-    },
-    "133951": {
-      "nombre": "Florida International University",
-      "testimonios": [
-        {
-          "id": "_sxjlM30L20",
-          "titulo": "Cómo balancear el colegio y el SAT sin estresarte | SAT Prep | Antonio de EE.UU."
         }
       ]
     },
@@ -662,8 +649,8 @@
       "nombre": "University of South Florida",
       "testimonios": [
         {
-          "id": "kJtA64EUYIc",
-          "titulo": "De Lima a USF | Biología Celular y Molecular en EE.UU."
+          "id": "FSHkFINJuAY",
+          "titulo": "Del primer mock al último: así cambió su puntaje | SAT Prep | Juan Ignacio de Perú"
         }
       ]
     },
