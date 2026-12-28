@@ -349,7 +349,7 @@ export function DetalleUniversidad({ uni, onVolver, guardada, onAlternarGuardada
       )}
 
       {/* ADMISIÓN: rango SAT y política, fechas de postulación (si se cargaron) y postulantes. */}
-      <Banda id="admision" fondo="blanco" titulo="Admisión" subtitulo="Qué puntaje tienen los admitidos y cuántos entran.">
+      <Banda id="admision" fondo="blanco" titulo="Datos de admisión" subtitulo="Cuántos postulan, qué porcentaje logra ingresar y qué puntajes SAT suelen tener los admitidos.">
         {/* En escritorio, dos columnas: a la izquierda tu probabilidad y, debajo, postulantes y
             fechas; a la derecha, a todo el alto, los puntajes SAT (la prueba de tu probabilidad,
             a la misma altura). En el código el orden es probabilidad → puntajes → el resto: así
