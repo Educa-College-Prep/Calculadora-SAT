@@ -106,6 +106,8 @@ export default function App() {
   // En los resultados el panel de filtros empieza cerrado: los pasos ya preguntaron lo principal y,
   // abierto, en celular tapaba toda la lista. Se abre con "Más filtros".
   const [masFiltros, setMasFiltros] = useState(false);
+  /** Ya tocó "Más filtros" alguna vez: recién ahí la lista anima su cambio de ancho (no al cargar la página). */
+  const [filtrosTocados, setFiltrosTocados] = useState(false);
   const [ciudadSeleccionada, setCiudadSeleccionada] = useState<string>(inicial.ciudad);
   /** Códigos CIP de las carreras que le interesan: quedan las que ofrecen alguna. */
   const [carreras, setCarreras] = useState<string[]>(inicial.carreras);
@@ -510,6 +512,9 @@ export default function App() {
   const [filtrosAntes, setFiltrosAntes] = useState<FiltrosURL | null>(null);
   // El aviso "Quitaste tus filtros" queda un momento al cerrarse, para irse con un fundido.
   const [filtrosAntesVisible, avisoFiltrosSaliendo] = usePresencia(filtrosAntes, 150);
+  // "Más filtros": la hoja se queda un momento al cerrarla, para salir con su animación (ver
+  // .hoja-envoltorio-saliendo en index.css) en vez de desaparecer de golpe.
+  const [hojaMostrada, hojaSaliendo] = usePresencia(masFiltros ? true : null, 250);
   useEffect(() => {
     if (!filtrosAntes) return;
     const espera = setTimeout(() => setFiltrosAntes(null), 8000);
@@ -990,7 +995,7 @@ export default function App() {
                     </span>
                   )}
                   <button type="button" className={`resultados-mas-filtros${masFiltros ? ' resultados-mas-filtros-abierto' : ''}`}
-                    aria-expanded={masFiltros} aria-controls="hoja-filtros" onClick={() => setMasFiltros(m => !m)}>
+                    aria-expanded={masFiltros} aria-controls="hoja-filtros" onClick={() => { setFiltrosTocados(true); setMasFiltros(m => !m); }}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
                     {masFiltros ? 'Ocultar filtros' : 'Más filtros'}
                     {!masFiltros && extrasActivos > 0 && <span className="contador numero">{extrasActivos}</span>}
@@ -1005,8 +1010,8 @@ export default function App() {
           </section>
 
           <section className="banda banda-blanco resultados-cuerpo" aria-label="Resultados">
-            <div className={`in cuerpo${masFiltros ? '' : ' cuerpo-sin-hoja'}`}>
-              {masFiltros && <div id="hoja-filtros" className="hoja-envoltorio"><Filtros
+            <div className={`in cuerpo${hojaMostrada ? '' : ' cuerpo-sin-hoja'}${filtrosTocados ? ' cuerpo-animado' : ''}`}>
+              {hojaMostrada && <div id="hoja-filtros" className={`hoja-envoltorio${hojaSaliendo ? ' hoja-envoltorio-saliendo' : ''}`}><Filtros
                 estadoSeleccionado={estadoSeleccionado}
                 // Elegir un estado en el panel reemplaza a los varios que vengan de los pasos.
                 setEstadoSeleccionado={v => { setEstadosVarios([]); setEstadosExcluidos([]); setEstadoSeleccionado(v); }}

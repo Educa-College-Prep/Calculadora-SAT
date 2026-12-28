@@ -3484,6 +3484,30 @@ html:has(.flujo) { scroll-padding-bottom: 120px; }
    pegajoso de la hoja (si no, la hoja dejaría de quedarse fija al bajar). */
 .cuerpo.cuerpo-sin-hoja { grid-template-columns: minmax(0, 1fr); }
 .hoja-envoltorio { display: contents; }
+/* Abrir "Más filtros": la hoja entra desde la izquierda (en celular, desde arriba) y sus secciones
+   aparecen una tras otra; la lista se acomoda con un fundido en vez de saltar de ancho. Al cerrar,
+   la hoja sale rápido (App la mantiene 250ms con usePresencia). Con "reducir movimiento", nada. */
+.hoja-envoltorio > .hoja { animation: hoja-entra var(--duration-slow) var(--ease-smooth-out) both; }
+.hoja-envoltorio > .hoja > * { animation: texto-entra var(--duration-fast) var(--ease-smooth-out) both; }
+.hoja-envoltorio > .hoja > :nth-child(2) { animation-delay: calc(var(--duration-stagger) * 1); }
+.hoja-envoltorio > .hoja > :nth-child(3) { animation-delay: calc(var(--duration-stagger) * 2); }
+.hoja-envoltorio > .hoja > :nth-child(4) { animation-delay: calc(var(--duration-stagger) * 3); }
+.hoja-envoltorio > .hoja > :nth-child(5) { animation-delay: calc(var(--duration-stagger) * 4); }
+.hoja-envoltorio > .hoja > :nth-child(n+6) { animation-delay: calc(var(--duration-stagger) * 5); }
+.hoja-envoltorio-saliendo > .hoja { animation: hoja-sale 250ms var(--ease-out) both; }
+.hoja-envoltorio-saliendo > .hoja > * { animation: none; }
+/* La lista cambia de ancho al abrir o cerrar: entra de nuevo con un fundido corto (la animación
+   corre cada vez que cambia de nombre, o sea, en cada apertura y cierre). */
+.cuerpo-animado:not(.cuerpo-sin-hoja) > .columna-principal { animation: lista-acomoda-abre var(--duration-slow) var(--ease-smooth-out); }
+.cuerpo-animado.cuerpo-sin-hoja > .columna-principal { animation: lista-acomoda-cierra var(--duration-slow) var(--ease-smooth-out); }
+@keyframes hoja-entra { from { opacity: 0; transform: translateX(calc(var(--distance-medium) * -1)); } }
+@keyframes hoja-sale { to { opacity: 0; transform: translateX(calc(var(--distance-base) * -1)); } }
+@keyframes lista-acomoda-abre { from { opacity: 0.4; } }
+@keyframes lista-acomoda-cierra { from { opacity: 0.4; } }
+@media (max-width: 960px) {
+  @keyframes hoja-entra { from { opacity: 0; transform: translateY(calc(var(--distance-base) * -1)); } }
+  @keyframes hoja-sale { to { opacity: 0; transform: translateY(calc(var(--distance-base) * -1)); } }
+}
 .hoja-abierta .hoja-mas-filtros { display: none !important; }
 
 /* Globito con el nombre del estado, sobre el cuadrito que tiene el mouse (o el foco del teclado). */
