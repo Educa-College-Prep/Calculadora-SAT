@@ -11,7 +11,9 @@ export type TemaVideo = 'tour' | 'carrera' | 'admision' | 'vida' | 'otros';
 /** Nombre de cada grupo en la lista, en el orden en que se muestran. */
 export const TEMAS: { tema: TemaVideo; nombre: string; etiqueta: string }[] = [
   { tema: 'tour', nombre: 'Campus tour', etiqueta: 'Campus tour' },
-  { tema: 'admision', nombre: 'Cómo entraron', etiqueta: 'Cómo entró' },
+  // "Cómo fueron admitidos" (pedido de Educa) en vez de "Cómo entraron". La etiqueta de cada video
+  // no dice "admitido" para no suponer el género de quien habla.
+  { tema: 'admision', nombre: 'Cómo fueron admitidos', etiqueta: 'Su admisión' },
   { tema: 'vida', nombre: 'Cómo es estudiar ahí', etiqueta: 'Vida en el campus' },
   { tema: 'carrera', nombre: 'Por carrera', etiqueta: 'Carrera' },
   { tema: 'otros', nombre: 'Más videos', etiqueta: 'Video' },

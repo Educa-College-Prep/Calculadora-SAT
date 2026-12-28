@@ -23,7 +23,7 @@ const movimientoReducido = () => window.matchMedia('(prefers-reduced-motion: red
 
 /**
  * Banda "Experiencia Educa": un solo reproductor y, al lado, la lista de videos agrupada por
- * tema (campus tour, cómo entraron, cómo es estudiar ahí, por carrera). La lista mide lo mismo
+ * tema (campus tour, cómo fueron admitidos, cómo es estudiar ahí, por carrera). La lista mide lo mismo
  * que el reproductor y se desplaza por dentro, así la banda no crece aunque la universidad tenga
  * muchos videos. En celular la lista va debajo, con un alto máximo.
  *
