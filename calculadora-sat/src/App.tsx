@@ -6,6 +6,7 @@ import { soloCiudadanos } from './data/soloCiudadanos';
 import { crearIndiceBusqueda, buscarUniversidades } from './utils/busqueda';
 
 import { Buscador } from './components/Buscador';
+import { PortadaInicio } from './components/PortadaInicio';
 import { Filtros } from './components/Filtros';
 import { tipoControl } from './utils/tipoControl';
 import { calcularCostoVida } from './utils/costos';
@@ -97,6 +98,8 @@ export default function App() {
 
   const [busquedaNombre, setBusquedaNombre] = useState<string>(inicial.busqueda);
   const [mostrarSugerencias, setMostrarSugerencias] = useState<boolean>(false);
+  /** El buscador grande de la portada se ve en pantalla: mientras tanto la barra no muestra el suyo. */
+  const [buscadorEnPortada, setBuscadorEnPortada] = useState(false);
 
   const [estadoSeleccionado, setEstadoSeleccionado] = useState<string>(inicial.estado);
   /** Varios estados a la vez (desde los pasos o la burbuja del mapa). Con uno solo se usa estadoSeleccionado. */
@@ -684,6 +687,18 @@ export default function App() {
   const urlLista = useRef(window.location.pathname === BASE ? window.location.pathname + window.location.search : BASE);
   const enLista = () => window.history.state?.detalleId == null && window.history.state?.vista == null;
 
+  // "Prueba con" de la portada: escribe el ejemplo en el buscador grande y abre sus sugerencias.
+  const probarBusqueda = useCallback((nombre: string) => {
+    setBusquedaNombre(nombre);
+    setMostrarSugerencias(true);
+    document.getElementById('buscador-portada-universidad')?.focus();
+  }, []);
+
+  // En celular la lupa de la barra abre su buscador: mientras el de la portada se ve, se esconde (CSS).
+  useEffect(() => {
+    document.documentElement.classList.toggle('buscador-en-portada', buscadorEnPortada);
+  }, [buscadorEnPortada]);
+
   const seleccionarUniversidad = useCallback((uni: Universidad) => {
     // Solo se recuerda el scroll de la lista principal, no el de otra ficha o de Mi lista.
     if (enLista()) {
@@ -956,13 +971,26 @@ export default function App() {
     return (
       <>
         <div className="portada portada-resultados">
-          <section className="banda banda-blanco resultados-cabecera" aria-label="Tu búsqueda">
+          <PortadaInicio total={datosUniversidades.length} onProbar={probarBusqueda} onBuscadorVisible={setBuscadorEnPortada}>
+            <Buscador
+              busquedaNombre={busquedaNombre} setBusquedaNombre={setBusquedaNombre}
+              mostrarSugerencias={mostrarSugerencias} setMostrarSugerencias={setMostrarSugerencias}
+              sugerencias={sugerencias} sonAproximadas={resultadoBusqueda?.aproximado ?? false}
+              onSeleccionar={seleccionarUniversidad}
+              id="buscador-portada"
+              etiqueta="Busca una universidad" etiquetaOculta
+              placeholder="Busca una universidad"
+              conservarTexto
+              conBoton
+            />
+          </PortadaInicio>
+          <section id="resultados-inicio" className="banda banda-blanco resultados-cabecera" aria-label="Tu búsqueda">
             <div className="in resultados-cabecera-in">
               <div className="resultados-cabecera-texto">
-                <h1 className="resultados-titulo" aria-live="polite">
+                <h2 className="resultados-titulo" aria-live="polite">
                   <span className="numero">{universidadesFiltradas.length.toLocaleString('en-US')}</span>{' '}
                   {universidadesFiltradas.length === 1 ? 'universidad encaja' : 'universidades encajan'} contigo
-                </h1>
+                </h2>
                 <div className="resultados-respuestas">
                   {/* Tocar el texto lleva a su paso para cambiarlo; la x lo quita sin salir de aquí. */}
                   {respuestas.map(({ paso, texto, quitar }) => (
@@ -1079,7 +1107,8 @@ export default function App() {
   // El buscador de universidades va en la barra de arriba (fuera de #root: ver BarraEduca), en los
   // pasos y en los resultados. La ficha y Mi lista tienen su propio buscador.
   const huecoBuscador = typeof document !== 'undefined' ? document.getElementById(ID_BUSCADOR_BARRA) : null;
-  const conBuscadorArriba = !universidadSeleccionada && !viendoMiLista;
+  // Mientras se ve el buscador grande de la portada, la barra no pone el suyo (vuelve al bajar).
+  const conBuscadorArriba = !universidadSeleccionada && !viendoMiLista && !buscadorEnPortada;
 
   return (
     <>

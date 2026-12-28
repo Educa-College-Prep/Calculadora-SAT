@@ -3815,3 +3815,112 @@ html:has(.paso-burbuja-fondo) { overflow: hidden; }
 }
 @keyframes paso-burbuja-sube { from { transform: translateY(100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .paso-burbuja-fondo, .paso-burbuja { animation: none; } }
+
+/* ---------- Portada: foto de campus, qué hace la herramienta y el buscador grande ---------- */
+/* No ocupa toda la pantalla: deja ~180px para que asomen los resultados y se entienda que hay más
+   abajo. En pantallas bajas crece con su contenido (min-height, no height). La foto es la del banner
+   de educacollegeprep.com/pe/; el velo azul marino deja leer el texto blanco sobre ella. */
+.portada-inicio {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: clamp(480px, calc(100svh - var(--alto-barra, 98px) - 180px), 640px);
+  padding: 56px clamp(16px, 4vw, 48px) 96px;
+  text-align: center;
+  color: #fff;
+  background:
+    linear-gradient(180deg, rgba(16, 26, 70, 0.86) 0%, rgba(28, 44, 110, 0.74) 55%, rgba(16, 26, 70, 0.9) 100%),
+    var(--tinta-fuerte) url('./assets/portada-campus.jpg') center 30% / cover no-repeat;
+}
+.portada-inicio-in { width: 100%; max-width: 832px; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.portada-inicio-sello {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 7px 14px;
+  font-size: 13px; font-weight: 600;
+  background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px;
+}
+.portada-inicio-titulo {
+  margin: 0; max-width: 760px;
+  font-size: clamp(36px, 5vw, 60px); line-height: 1.04; font-weight: 800; letter-spacing: -0.035em;
+  color: #fff; text-wrap: balance;
+}
+.portada-inicio-texto { margin: 0; max-width: 680px; font-size: clamp(15px, 1.4vw, 18px); line-height: 1.55; color: rgba(255, 255, 255, 0.9); }
+.portada-inicio-buscador { width: 100%; max-width: 720px; margin-top: 8px; text-align: left; }
+.portada-inicio-ejemplos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; font-size: 14px; color: rgba(255, 255, 255, 0.85); }
+.portada-inicio-ejemplo {
+  min-height: 36px; padding: 0 14px;
+  font: inherit; font-weight: 500; color: #fff;
+  background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; cursor: pointer;
+  transition: background var(--duration-quick) var(--ease-out);
+}
+.portada-inicio-ejemplo:hover { background: rgba(255, 255, 255, 0.24); }
+.portada-inicio-ejemplo:focus-visible, .portada-inicio-bajar:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.portada-inicio-bajar {
+  position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; padding: 4px 12px;
+  font: inherit; font-size: 14px; font-weight: 600; color: #fff; white-space: nowrap;
+  background: none; border: 0; border-radius: 10px; cursor: pointer;
+}
+.portada-inicio-bajar svg { animation: portada-flecha 2.4s var(--ease-in-out) infinite; }
+@keyframes portada-flecha { 50% { transform: translateY(4px); } }
+
+/* Entrada: sello y título, luego el texto, luego el buscador (el fondo ya está). */
+.portada-inicio-in > * { animation: texto-entra var(--duration-slow) var(--ease-smooth-out) both; }
+.portada-inicio-in > :nth-child(3) { animation-delay: calc(var(--duration-stagger) * 2); }
+.portada-inicio-in > :nth-child(n+4) { animation-delay: calc(var(--duration-stagger) * 4); }
+
+/* El buscador grande: blanco sobre la foto, con el botón "Buscar" dentro. */
+.portada-inicio .buscador-campo input {
+  min-height: 68px; padding-left: 56px; padding-right: 168px;
+  font-size: 18px; color: var(--grafito);
+  background: #fff; border: 0;
+  box-shadow: 0 18px 40px rgba(10, 20, 60, 0.35);
+}
+.portada-inicio .buscador-campo input:focus { outline: none; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.55), 0 18px 40px rgba(10, 20, 60, 0.35); }
+.portada-inicio .buscador-icono { left: 22px; width: 22px; height: 22px; }
+.portada-inicio .buscador-borrar { right: 124px; }
+.buscador-boton {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 52px; padding: 0 24px;
+  font: inherit; font-size: 16px; font-weight: 700; color: #fff;
+  background: var(--tinta-fuerte); border: 0; border-radius: 999px; cursor: pointer;
+  transition: background var(--duration-quick) var(--ease-out);
+}
+.buscador-boton:hover { background: var(--tinta); }
+.buscador-boton svg { display: none; }
+.portada-inicio .sugerencias { border: 0; box-shadow: 0 18px 40px rgba(10, 20, 60, 0.3); }
+
+/* Mientras se ve el buscador de la portada, la barra no tiene el suyo: tampoco la lupa en celular. */
+html.buscador-en-portada .barra-educa-buscar { display: none; }
+html.buscador-en-portada .barra-educa-lista { margin-left: auto; }
+/* Cuando vuelve a la barra (al bajar), entra suave en vez de aparecer de golpe. */
+.barra-educa-buscador > .buscador { animation: texto-entra var(--duration-fast) var(--ease-smooth-out); }
+
+/* Pantallas bajas (laptops de 720px): más apretada, para que igual asomen los resultados. */
+@media (max-height: 800px) and (min-width: 641px) {
+  .portada-inicio { padding-block: 28px 92px; }
+  .portada-inicio-in { gap: 16px; }
+  .portada-inicio-titulo { font-size: clamp(36px, 4.4vw, 52px); }
+  .portada-inicio-buscador { margin-top: 4px; }
+}
+.portada-inicio-sello-corto { display: none; }
+@media (max-width: 640px) {
+  .portada-inicio { min-height: 0; padding: 36px 20px 88px; }
+  .portada-inicio-sello-largo { display: none; }
+  .portada-inicio-sello-corto { display: inline; }
+  /* Tres ejemplos en una fila: el cuarto bajaba a otra línea y chocaba con "más abajo". */
+  .portada-inicio-ejemplo:nth-of-type(n+4) { display: none; }
+  .portada-inicio-in { gap: 18px; }
+  .portada-inicio-sello { font-size: 12px; }
+  .portada-inicio .buscador-campo input { min-height: 58px; padding-left: 20px; padding-right: 104px; font-size: 16px; }
+  .portada-inicio .buscador-icono { display: none; }
+  .portada-inicio .buscador-borrar { right: 60px; }
+  .buscador-boton { right: 6px; width: 46px; height: 46px; padding: 0; }
+  .buscador-boton svg { display: block; }
+  .buscador-boton-texto { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portada-inicio-in > *, .portada-inicio-bajar svg, .barra-educa-buscador > .buscador { animation: none; }
+}
