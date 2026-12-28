@@ -24,12 +24,15 @@ interface Props {
   /** Al elegir: true = el nombre queda escrito (portada, para filtrar la lista al volver). */
   conservarTexto?: boolean;
   autoFocus?: boolean;
+  /** Botón "Buscar" dentro del campo (el buscador grande de la portada). */
+  conBoton?: boolean;
 }
 
 export const Buscador = memo(function Buscador({ busquedaNombre, setBusquedaNombre, mostrarSugerencias, setMostrarSugerencias, sugerencias, sonAproximadas, onSeleccionar,
   id = 'buscador', etiqueta = 'Busca una universidad', etiquetaOculta = false,
-  placeholder = 'Nombre o sigla: Harvard, MIT, UCLA…', compacto = false, conservarTexto = true, autoFocus = false }: Props) {
+  placeholder = 'Nombre o sigla: Harvard, MIT, UCLA…', compacto = false, conservarTexto = true, autoFocus = false, conBoton = false }: Props) {
   const contenedorRef = useRef<HTMLDivElement>(null);
+  const campoRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     function manejarClicFuera(evento: MouseEvent) {
@@ -60,6 +63,15 @@ export const Buscador = memo(function Buscador({ busquedaNombre, setBusquedaNomb
     onSeleccionar(uni);
   };
 
+  // "Buscar": la marcada con las flechas o, si no, la primera sugerencia (ya vienen ordenadas
+  // por relevancia). Sin nada escrito, solo lleva al campo para escribir.
+  const buscar = () => {
+    const uni = indiceMarcado >= 0 ? sugerencias[indiceMarcado] : busquedaNombre.trim() ? sugerencias[0] : undefined;
+    if (uni) { elegir(uni); return; }
+    campoRef.current?.focus();
+    setMostrarSugerencias(true);
+  };
+
   const alPresionarTecla = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') setMostrarSugerencias(false);
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -79,7 +91,7 @@ export const Buscador = memo(function Buscador({ busquedaNombre, setBusquedaNomb
   };
 
   return (
-    <div ref={contenedorRef} className={`buscador${compacto ? ' buscador-compacto' : ''}`}>
+    <div ref={contenedorRef} className={`buscador${compacto ? ' buscador-compacto' : ''}${conBoton ? ' buscador-con-boton' : ''}`}>
       <label htmlFor={`${id}-universidad`} className={etiquetaOculta ? 'visualmente-oculto' : 'buscador-etiqueta'}>{etiqueta}</label>
       <div className="buscador-campo">
         <svg className="buscador-icono" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
@@ -87,6 +99,7 @@ export const Buscador = memo(function Buscador({ busquedaNombre, setBusquedaNomb
           <path d="m20 20-3.5-3.5" />
         </svg>
         <input
+          ref={campoRef}
           id={`${id}-universidad`}
           autoFocus={autoFocus}
           type="text"
@@ -110,6 +123,12 @@ export const Buscador = memo(function Buscador({ busquedaNombre, setBusquedaNomb
             aria-label="Borrar búsqueda"
           >
             ×
+          </button>
+        )}
+        {conBoton && (
+          <button type="button" className="buscador-boton" onClick={buscar} aria-label="Buscar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <span className="buscador-boton-texto">Buscar</span>
           </button>
         )}
       </div>
