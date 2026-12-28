@@ -27,7 +27,8 @@ function mensaje(nivel: Nivel | null, conRango: boolean, nombre: string): { titu
     texto: 'Un consejero de Educa te ayuda a armar tu lista de universidades y a preparar una postulación que muestre lo mejor de ti.',
   };
   return {
-    titulo: `¿Quieres saber si te alcanza para ${nombre}?`,
+    // "Te alcanza" sonaba a dinero o a SAT: se nombra el SAT, que es de lo que habla el texto.
+    titulo: `¿Quieres saber qué puntaje SAT necesitas para ${nombre}?`,
     texto: 'En el curso SAT de Educa te preparas para el examen, y un consejero te ayuda a armar tu lista de universidades y a preparar tu postulación.',
   };
 }

@@ -148,6 +148,8 @@ export function CostosFinanciamiento({ uni }: { uni: Universidad }) {
                 <InfoTooltip sobre="Precio neto según ingreso familiar" texto={glosarioCampos.NPT_INGRESO} />
               </p>
               <MiniBarChart datos={p.netoPorIngreso} color="#2a3f8f" formato="dinero" pisoCero />
+              {/* Mismo año que el precio neto promedio (NPT41–45 y NPT4 vienen del mismo ciclo de IPEDS). */}
+              <p className="fuente">{anioNeto && `Año ${anioNeto}. `}Fuente: College Scorecard</p>
             </div>
           )}
 
